@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#13161d" media="(prefers-color-scheme: dark)">
@@ -174,6 +174,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fst{font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--sunk);color:var(--fg-2)}.fst.ok{background:#e3efe7;color:var(--pos)}.fst.miss{background:var(--flag-soft);color:var(--flag)}
 @media (prefers-color-scheme:dark){.fst.ok{background:#1e3226}}
 .fnone{font-size:12px;color:var(--fg-3);padding:2px 0}.fwarn{font-size:12px;color:var(--flag);background:var(--flag-soft);border-radius:8px;padding:6px 9px;margin-top:6px}
+/* 手機輸入時不要自動放大：iOS 在字級小於 16px 的欄位聚焦時會放大頁面 */
+@media (pointer:coarse){ input,select,textarea{font-size:16px!important} }
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.acct .ai{position:relative}
+.acct .ai .aok{position:absolute;right:-5px;bottom:-5px;width:16px;height:16px;border-radius:50%;background:var(--pos);color:var(--card);font-size:10px;font-style:normal;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
+.wkquiet{font-size:13px;color:var(--pos);font-weight:600;padding:6px 2px}
 .acct .ai.k-bk{background:var(--k-bk-s);color:var(--k-bk)}.acct .ai.k-fx{background:var(--k-fx-s);color:var(--k-fx)}
 .acct .ai.k-cc{background:var(--k-cc-s);color:var(--k-cc)}.acct .ai.k-sv{background:var(--k-sv-s);color:var(--k-sv)}
 .acct .an{font-size:14px;font-weight:500}
@@ -425,6 +431,9 @@ body.locked .app,body.locked nav{visibility:hidden}
 .bar{position:sticky}.bar h1{max-width:calc(50% - 30px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lockbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--fg-2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .lockbtn:active{filter:brightness(.9)}
+
+.appver{text-align:center;font-size:11.5px;color:var(--fg-3);margin:18px 0 6px;font-variant-numeric:tabular-nums}
+.lock .lver{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:11px;color:var(--fg-3);font-variant-numeric:tabular-nums}
 
 .rfbox{font-size:12px;color:var(--fg-2);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .lockn{font-size:12px;color:var(--pos);background:color-mix(in srgb,var(--pos) 10%,var(--card));border-radius:8px;padding:8px 10px;margin-bottom:10px}
@@ -861,6 +870,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
+const APP_VER="v14・2026/11/30";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -920,7 +930,7 @@ function lockPaint(){ if(!LK) return; const L=$("lock");
     <div class="lsub ${LK.msg?"err":""}">${esc(LK.msg||(LK.mode==="set"&&!LK.first?"打 4–6 位數字後按「確定」":""))}</div>
     <div class="lkeys">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-lk="${d}">${d}</button>`).join("")}
       <button class="t" data-lk="bs">刪除</button><button data-lk="0">0</button><button class="t" data-lk="ok">確定</button></div>
-    ${LK.mode==="unlock"?`<button class="lfoot" id="lk-forgot">忘記 PIN？</button>`:LK.mode==="change-old"||(LK.mode==="set"&&getPin())?`<button class="lfoot" id="lk-cancel">取消</button>`:""}`; }
+    ${LK.mode==="unlock"?`<button class="lfoot" id="lk-forgot">忘記 PIN？</button>`:LK.mode==="change-old"||(LK.mode==="set"&&getPin())?`<button class="lfoot" id="lk-cancel">取消</button>`:""}<div class="lver">末末記帳 ${APP_VER}</div>`; }
 async function lockKey(k){ if(!LK) return; const now=Date.now();
   if(LK.until>now){ LK.msg=`錯太多次，請等 ${Math.ceil((LK.until-now)/1000)} 秒`; lockPaint(); return; }
   if(k==="bs"){ LK.buf=LK.buf.slice(0,-1); LK.msg=""; lockPaint(); return; }
@@ -1738,6 +1748,7 @@ function setHtml(){
   h+=`<div class="note setlinks"><button class="btn sm" id="cfgopen">連線設定（後端網址、密碼）</button><button class="btn sm" id="pinchg">更改 PIN 碼</button><button class="btn sm" id="pinlocknow">立刻上鎖</button>
     <label class="lmset">離開多久自動上鎖 <select id="lockmin">${[1,2,3,5,10,15,20,30,45,60].map(v=>`<option value="${v}"${v===lockMin()?" selected":""}>${v} 分鐘</option>`).join("")}</select></label></div>`;
   h+=`<div class="note">年度結算（每年 6 月、12 月）時，我會提醒你把用很少的子類別合併或收斂。灰色＝已隱藏，記帳選單不會出現，但舊紀錄保留。</div>`;
+  h+=`<div class="appver">末末記帳 ${APP_VER}</div>`;
   if(SC.confirm){
     const ren=SC.ren.filter(r=>r.n>0);
     h+=`<div class="fpwrap fixed" id="scwrap"><div class="fp"><div class="fph"><span></span><b>確認儲存</b><span></span></div>
@@ -2161,21 +2172,38 @@ function openPay(card){
   renderEd(); toast("請輸入帳單上的「本期應繳」金額");
 }
 function weekRange(){ const s=sunOf(D.meta.today); return [s,addD(s,6)]; }
+function lastCycEnd(a){ const op=cycFor(a,D.meta.today); return op.end<D.meta.today?op.end:cycFor(a,addD(op.start,-1)).end; }
+// 影響餘額的時間點：紀錄本身日期、app補記／修改／刪除（批次修改、改類別不影響餘額，不算）
+function stampKey(t){ let k=t.r==="del"?"":ckey(t.d,t.t); const m=[...String(t.note||"").matchAll(/(app補記|(?<!批次)修改|刪除|補記) (\d{4}-\d{2}-\d{2}) (\d{1,2}:\d{2})/g)];
+  for(const x of m){ const k2=ckey(x[2],x[3]); if(k2>k) k=k2; } return k; }
+// 帳戶目前是否「已核對、不用再確認」
+function acctState(a){
+  if(a.close&&a.g==="信用卡"){ const en=lastCycEnd(a), cd=cycDone(a,en), left=cd.L.filter(t=>t.r!=="ok").length;
+    return {card:1,cy:en,ok:cd.done,need:!cd.done&&cd.L.length>0,left,empty:!cd.L.length}; }
+  const c=lastChk(a.n);
+  const recs=D.tx.filter(t=>t.a===a.n);
+  if(!c) return {ok:false,need:recs.some(t=>t.r!=="del")||Math.abs(a.bal)>0.005,c:null,nw:0};
+  const ck=ckey(c.d,c.t), nw=recs.filter(t=>stampKey(t)>ck).length;
+  return {ok:nw===0,need:nw>0,c,nw};
+}
 function activeAccts(){ const lim=addD(D.meta.today,-60);
   return D.accounts.filter(a=>Math.abs(a.bal)>0.005||D.tx.some(t=>t.a===a.n&&t.d>=lim)); }
 function weekHtml(){
   const [ws,we]=weekRange(), acc=activeAccts();
-  const st=acc.map(a=>{ if(a.close&&a.g==="信用卡"){ const op=cycFor(a,D.meta.today), en=op.end<D.meta.today?op.end:cycFor(a,addD(op.start,-1)).end, cd=cycDone(a,en);
-      return {a,cy:en,c:cd.done?{d:en,t:"帳期"}:null,left:cd.L.filter(t=>t.r!=="ok").length}; }
-    return {a,c:D.chk.filter(c=>c.a===a.n&&c.d>=ws&&c.d<=we).sort((x,y)=>ckey(y.d,y.t).localeCompare(ckey(x.d,x.t)))[0]}; });
-  const done=st.filter(x=>x.c).length, all=done===acc.length&&acc.length>0;
-  return `<div class="wkbox ${all?"alldone":""}"><div class="wkh"><b>本週帳戶核對</b><span>${ws.slice(5).replace("-","/")}～${we.slice(5).replace("-","/")}・${done}/${acc.length}</span></div>
-    ${all?`<div class="cheer" role="status"><div class="clap" aria-hidden="true">👏👏👏　👏👏👏　👏👏👏👏　👏👏</div><b>愛的鼓勵！這週 ${acc.length} 個帳戶全部對完了</b><div class="cheer-s">末末辛苦了，帳本乾乾淨淨 ✨</div></div>`:""}
+  const st0=acc.map(a=>{ const S=acctState(a);
+    if(S.card) return {a,cy:S.cy,c:S.ok?{d:S.cy,t:"帳期"}:null,left:S.left,show:S.need||(S.ok&&S.cy>=ws)};
+    const wk=D.chk.filter(c=>c.a===a.n&&c.d>=ws&&c.d<=we).sort((x,y)=>ckey(y.d,y.t).localeCompare(ckey(x.d,x.t)))[0];
+    return {a,c:S.ok?(wk||null):null,nw:S.nw,show:S.need||!!wk}; });
+  const st=st0.filter(x=>x.show), quiet=st0.length-st.length;
+  const done=st.filter(x=>x.c).length, all=done===st.length&&st.length>0;
+  return `<div class="wkbox ${all?"alldone":""}"><div class="wkh"><b>本週帳戶核對</b><span>${ws.slice(5).replace("-","/")}～${we.slice(5).replace("-","/")}・${done}/${st.length}</span></div>
+    ${all?`<div class="cheer" role="status"><div class="clap" aria-hidden="true">👏👏👏　👏👏👏　👏👏👏👏　👏👏</div><b>愛的鼓勵！這週 ${st.length} 個帳戶全部對完了</b><div class="cheer-s">末末辛苦了，帳本乾乾淨淨 ✨</div></div>`:""}
     <div class="wkl">${st.map(x=>x.cy?`<button class="wki ${x.c?"on":""}" data-cycgo="${esc(x.a.n)}|${x.cy}"><span class="wkc" aria-hidden="true">${x.c?"✓":""}</span>
       <span class="wkn">${esc(x.a.n)}</span><span class="wkv">${esc(x.cy.slice(5).replace("-","/"))} 帳期${x.c?"":x.left?`・${x.left} 筆未勾`:"・還沒有紀錄"}</span></button>`
       :`<button class="wki ${x.c?"on":""}" data-confirm="${esc(x.a.n)}"><span class="wkc" aria-hidden="true">${x.c?"✓":""}</span>
-      <span class="wkn">${esc(x.a.n)}</span><span class="wkv">${x.c?`${esc(x.c.d.slice(5).replace("-","/"))} ${esc(x.c.t)}`:esc(money(x.a.bal,x.a.cu))}</span></button>`).join("")}</div>
-    <div class="phint">點帳戶 → 確認餘額正確 → 按「確認無誤」就會打勾；信用卡看最近一期帳單是否全部對帳。只列出有餘額或 60 天內有帳的帳戶。</div></div>`;
+      <span class="wkn">${esc(x.a.n)}</span><span class="wkv">${x.c?`${esc(x.c.d.slice(5).replace("-","/"))} ${esc(x.c.t)}`:`${x.nw?`${x.nw} 筆新帳・`:"還沒確認過・"}${esc(money(x.a.bal,x.a.cu))}`}</span></button>`).join("")}</div>
+    ${!st.length?`<div class="wkquiet">✓ 這週沒有新帳需要確認</div>`:""}
+    <div class="phint">只列出上次確認後有新增或修改紀錄的帳戶${quiet?`（另有 ${quiet} 個沒有新帳，不用再按）`:""}；信用卡看最近一期帳單是否全部對帳。</div></div>`;
 }
 let cfA=null;
 function openConfirm(a){
@@ -2739,13 +2767,13 @@ function render(){
       const tot=l.filter(a=>a.cu==="TWD").reduce((s,a)=>s+a.bal,0);
       h+=`<div class="grp"><div class="grph"><span class="g">${g} (${l.length})</span>
         <span class="gt">${tot>=0?"+":""}${money(tot,"TWD")}</span></div>`
-        +l.map(a=>`<button class="acct" data-acct="${esc(a.n)}">
-          <span class="ai ${aiCls(a)}">${esc(a.n.slice(0,2))}</span>
+        +l.map(a=>{ const S=acctState(a); return `<button class="acct" data-acct="${esc(a.n)}">
+          <span class="ai ${aiCls(a)}">${esc(a.n.slice(0,2))}${S.ok?`<i class="aok" title="${S.card?"最近一期已全部對帳":"已核對，之後沒有新帳"}" aria-label="已核對">✓</i>`:""}</span>
           <span><span class="an">${esc(a.n)}</span>
             ${a.lim!=null?`<span class="al">可用額度 ${money(a.lim+a.bal,a.cu)}</span>`
               :`<span class="al">${a.cnt.toLocaleString("zh-TW")} 筆紀錄</span>`}</span>
           <span class="av" style="color:${a.bal<0?"var(--neg)":a.bal>0?"var(--pos)":"var(--fg-3)"}">${money(a.bal,a.cu)}</span>
-        </button>`).join("")+`</div>`;
+        </button>`; }).join("")+`</div>`;
     }
     const n=allTx().filter(t=>t.k==="應收款項"||t.k==="應付款項").length;
     h+=`<div class="grp"><div class="grph"><span class="g">往來款項</span>
