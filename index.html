@@ -870,7 +870,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v14・2026/11/30";
+const APP_VER="v15・2026/11/30";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1224,7 +1224,8 @@ function openEdit(i,ckRow){
   const grp=[t]; for(let j=t.i-1;same(byI.get(j),t)&&grp.length<12;j--) grp.unshift(byI.get(j)); for(let j=t.i+1;same(byI.get(j),t)&&grp.length<12;j++) grp.push(byI.get(j));
   if(grp.length===1&&isXf(t)&&D.mate&&D.mate.has(t.i)) grp.push(D.mate.get(t.i));
   const subs=grp.map(subFromTx); subs.forEach(x=>x.orig=JSON.stringify(rowVals(x).concat(fxVals(x))));
-  ed={subs,sel:Math.max(0,grp.findIndex(x=>x.i===t.i)),ck:ckRow||null,isNew:false,panel:false};
+  ed={subs,sel:Math.max(0,grp.findIndex(x=>x.i===t.i)),ck:ckRow||null,isNew:false,panel:false,gmc:subs[0].mc||""};
+  subs.forEach((y,k)=>{ y.mcOwn=k>0&&!!y.mc&&y.mc!==ed.gmc; });
   if(subs.length===2&&subs.some(x=>x.k==="轉出")&&subs.some(x=>x.k==="轉入")){ ed.subs=[subs.find(x=>x.k==="轉出"),subs.find(x=>x.k==="轉入")]; ed.xfer=true; ed.sel=0; }
   renderEd();
 }
@@ -1316,8 +1317,13 @@ function rowVals(x){ return [x.d,x.t,x.a,x.k,x.c1,x.c2,x.n,x.mc,x.amt,x.fee?x.fe
 function signFor(k,v){ v=Math.abs(v); return NEGK.has(k)?-v:POSK.has(k)?v:null; }
 function readEd(){
   if(!ed||!$("ed")) return; if(ed.xfer) return readXfer(); const x=ed.subs[ed.sel]; if(x.lock) return;
-  const g=id=>{const e=$(id);return e?e.value:undefined};
+  const g=id=>{const e=$(id);return e?e.value:undefined}, mc0=x.mc;
   ["d","t","n","mc","pj","ds"].forEach(f=>{let v=g("e-"+f); if(v!==undefined&&f==="t") v=nt(v); if(v!==undefined) x[f]=v});
+  // 商家整組套用：改第一項（或整組還沒有商家時）→ 其他沒個別改過的項目一起換；改其他項目 → 只算那一項自己的
+  if(x.mc!==mc0&&ed.subs.length>1){
+    if(ed.subs.indexOf(x)===0||!ed.gmc){ ed.gmc=x.mc; x.mcOwn=false; ed.subs.forEach(y=>{ if(y!==x&&!y.lock&&!y.mcOwn) y.mc=x.mc; }); }
+    else x.mcOwn=x.mc!==ed.gmc;
+  } else if(ed.subs.length===1&&x.mc!==mc0) ed.gmc=x.mc;
   const cu=g("e-cu"); if(cu) x.cu=cu;
   const raw=g("e-amt"); if(raw!==undefined&&!(x.cu!=="TWD"&&$("e-twd"))){ const n=Number(String(raw).replace(/,/g,""))||0; const sv=signFor(x.k,n); x.amt=sv===null?n:sv; }
   if(x.cu!=="TWD") fxCommit(x);
@@ -1660,7 +1666,7 @@ function edClick(e){
   if(T("#ecopy")){ copyEd(); return true; }
   if(T("#eok")){ saveEd(true); return true; }
   const ch=T("[data-chip]"); if(ch){ readEd(); ed.sel=Number(ch.dataset.chip); ed.panel=false; ed.pick=null; ed.delArm=null; renderEd(); return true; }
-  if(T("#eadd")){ readEd(); const b=ed.subs[ed.sel]; const y=blankSub(b); y.k="應付款項"; ed.subs.push(y); ed.sel=ed.subs.length-1; renderEd(); return true; }
+  if(T("#eadd")){ readEd(); const b=ed.subs[ed.sel]; const y=blankSub(b); y.mc=ed.gmc!=null&&ed.gmc!==""?ed.gmc:(b.mc||""); y.k="應付款項"; ed.subs.push(y); ed.sel=ed.subs.length-1; renderEd(); return true; }
   const kb=T("[data-k]"); if(kb){ readEd();
     if(kb.dataset.k==="轉帳"){ if(!ed.xfer) enterXfer(); renderEd(); return true; }
     if(ed.xfer){ if(leaveXfer(kb.dataset.k)) renderEd(); return true; }
