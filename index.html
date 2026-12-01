@@ -870,7 +870,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v15・2026/11/30";
+const APP_VER="v16・2026/12/01";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1379,8 +1379,10 @@ function bsPlan(){
   const tagsOf=v=>v.split(/[\s;；,，]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.startsWith("#")?x:"#"+x);
   for(const i of BS.sel){ const t=D.tx.find(z=>z.i===i); if(!t){ continue; }
     if(t.r==="ok"){ skip.push([t,"已對帳鎖住"]); continue; }
-    const nw={c1:t.c1,c2:t.c2,pj:t.pj,tg:t.tg||"",mc:t.mc,n:t.n,ds:t.ds}, why=[];
-    if(BE.f.cat&&BE.cat){ if(tabFor(t.k)!==ctab) why.push("類別屬於「"+ctab+"」，這筆是「"+t.k+"」，類別沒改"); else { nw.c1=cc1; nw.c2=cc2; } }
+    const nw={c1:t.c1,c2:t.c2,pj:t.pj,tg:t.tg||"",mc:t.mc,n:t.n,ds:t.ds,k:t.k,amt:t.amt}, why=[];
+    const arap=/^應(收|付)款項$/.test(ctab||"");
+    if(BE.f.cat&&BE.cat&&arap&&/^(支出|收入|應收款項|應付款項)$/.test(t.k)){ nw.c1=cc1; nw.c2=cc2; nw.k=ctab; const sv=signFor(ctab,t.amt); if(sv!==null) nw.amt=sv; }
+    else if(BE.f.cat&&BE.cat){ if(tabFor(t.k)!==ctab) why.push("類別屬於「"+ctab+"」，這筆是「"+t.k+"」，類別沒改"); else { nw.c1=cc1; nw.c2=cc2; } }
     if(BE.f.pj) nw.pj=BE.pj.trim();
     if(BE.f.tg){ let cur=String(t.tg||"").split(";").map(v=>v.trim()).filter(Boolean); const tg=tagsOf(BE.tg);
       if(BE.tgMode==="add") tg.forEach(v=>{ if(!cur.includes(v)) cur.push(v); });
@@ -1389,7 +1391,7 @@ function bsPlan(){
     if(BE.f.mc) nw.mc=BE.mc.trim();
     if(BE.f.n) nw.n=BE.n.trim();
     if(BE.f.ds){ nw.ds=BE.dsMode==="append"?(t.ds?t.ds+"｜":"")+BE.ds:BE.ds; }
-    const ch=[]; const L={c1:"主類別",c2:"子類別",pj:"專案",tg:"標籤",mc:"商家",n:"名稱",ds:"描述"};
+    const ch=[]; const L={k:"類型",c1:"主類別",c2:"子類別",pj:"專案",tg:"標籤",mc:"商家",n:"名稱",ds:"描述",amt:"金額"};
     for(const k of Object.keys(L)) if(String(nw[k]||"")!==String(t[k]||"")) ch.push([L[k],t[k]||"（空）",nw[k]||"（空）"]);
     if(ch.length) out.push({t,nw,ch,why}); else skip.push([t,why.length?why.join("；"):"沒有變化"]); }
   return {out,skip}; }
@@ -1420,8 +1422,8 @@ async function bsWrite(){
   if(!canWrite()||!BE||!BE.plan) return; const P=BE.plan, go=$("bs-go"); go.disabled=true; go.textContent="寫入中…";
   const now=new Date(), stamp=iso(now)+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"); let ok=0; const fail=[];
   for(const o of P.out){ const r=RAW.tx[o.t.row-2]; if(!r){ fail.push(o.t.i); continue; } while(r.length<19) r.push("");
-    const nr=r.slice(); nr[5]=o.nw.c1; nr[6]=o.nw.c2; nr[7]=o.nw.n; nr[8]=o.nw.mc; nr[13]=o.nw.pj; nr[14]=o.nw.tg; nr[16]=o.nw.ds; nr[18]=stampNote(r[18],"批次修改",stamp);
-    try{ await call("update_values",{spreadsheetId:SID,range:`交易!F${o.t.row}:S${o.t.row}`,values:[nr.slice(5,19)]}); for(let k=5;k<19;k++) r[k]=nr[k]; ok++; go.textContent=`寫入中… ${ok}/${P.out.length}`; }
+    const nr=r.slice(); nr[4]=o.nw.k; nr[9]=o.nw.amt; nr[5]=o.nw.c1; nr[6]=o.nw.c2; nr[7]=o.nw.n; nr[8]=o.nw.mc; nr[13]=o.nw.pj; nr[14]=o.nw.tg; nr[16]=o.nw.ds; nr[18]=stampNote(r[18],"批次修改",stamp);
+    try{ await call("update_values",{spreadsheetId:SID,range:`交易!E${o.t.row}:S${o.t.row}`,values:[nr.slice(4,19)]}); for(let k=4;k<19;k++) r[k]=nr[k]; ok++; go.textContent=`寫入中… ${ok}/${P.out.length}`; }
     catch(e){ fail.push(o.t.i); } }
   build(RAW); cset("sheet",RAW); $("modal").innerHTML=""; BE=null; BS={on:false,sel:new Set(),pool:[]}; render();
   toast(fail.length?`已寫入 ${ok} 筆；${fail.length} 筆沒寫成功（#${fail.join("、#")}），請再試一次`:`已批次修改 ${ok} 筆`); }
