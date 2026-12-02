@@ -529,6 +529,7 @@ body.locked .app,body.locked nav{visibility:hidden}
 .pickb .car{position:absolute;right:12px;color:var(--fg-3);font-size:12px}
 .pickb .ph{color:var(--fg-3)}
 .catb{margin-bottom:8px;justify-content:flex-start;padding-left:10px;text-align:left}
+.apall{display:flex;align-items:center;gap:8px;padding:10px 12px;margin:8px 0 6px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--card,#fff);font-size:14px;cursor:pointer}.apall input{width:18px;height:18px;margin:0;accent-color:var(--accent)}.apall span{margin-left:auto;color:var(--fg-2,#666);font-size:13px}
 .nc{align-items:stretch}.nc .catb{margin:0;padding-right:26px;min-width:0}.nc .cnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:14px}
 .fxrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 .fxc{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:14px;padding:7px 8px;background:var(--bg);min-width:0}
@@ -870,7 +871,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v18・2026/12/02";
+const APP_VER="v19・2026/12/02";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -2331,6 +2332,7 @@ function renderArPay(){
     <h3>${AP.side==="ar"?"收款":"還款"}・${esc(AP.ob)}</h3>
     ${both?`<div class="seg apseg"><button data-apside="ar" class="${AP.side==="ar"?"on":""}">他還我</button><button data-apside="ap" class="${AP.side==="ap"?"on":""}">我還他</button></div>`:""}
     <div class="sh">勾選這次${lab}的項目，金額預設是該項尚餘，可以改成部分金額；也可以直接在「這次合計」填總額，會從最舊的項目依序沖銷。</div>
+    ${its.length>1?`<label class="apall"><input type="checkbox" id="ap-all"><b>全選</b><span>${its.length} 項・尚餘共 ${arAmt(its.reduce((s,o)=>s+o.left,0))}</span></label>`:""}
     <div class="aplist">${its.length?its.map(o=>`<div class="apit"><label><input type="checkbox" data-api="${o.t.i}"${AP.sel.has(o.t.i)?" checked":""}>
         <span class="apn"><b>${esc(o.t.n||o.t.c2||o.t.k)}</b><span>${esc(o.t.d.slice(2).replace(/-/g,"/"))}・#${o.t.i}${o.paid>0.5?`・原 ${arAmt(o.amt)}・已還 ${arAmt(o.paid)}`:""}</span></span></label>
         <span class="apr">尚餘 ${arAmt(o.left)}</span>
@@ -2351,6 +2353,7 @@ function renderArPay(){
       if(v>0) AP.sel.set(i,Math.min(v,o.left)); else AP.sel.delete(i); AP.over=v>o.left+0.005?v-o.left:0; apPaint("apa"); return; }
     if(el.id==="ap-ds") AP.ds=el.value; if(el.id==="ap-t") AP.t=el.value; };
   m.onchange=e=>{ if(!AP) return; const el=e.target;
+    if(el.id==="ap-all"){ AP.sel=new Map(); if(el.checked) apOpen().forEach(o=>AP.sel.set(o.t.i,o.left)); AP.over=0; apPaint(); return; }
     if(el.dataset.api){ const i=Number(el.dataset.api), o=apOpen().find(x=>x.t.i===i); if(el.checked) AP.sel.set(i,o.left); else AP.sel.delete(i); AP.over=0; apPaint(); }
     if(el.id==="ap-a") AP.a=el.value; if(el.id==="ap-d") AP.d=el.value; };
   apPaint(); }
@@ -2358,6 +2361,7 @@ function apSum(){ let s=0; AP.sel.forEach(v=>s+=v); return Math.round(s*100)/100
 function apPaint(src){ const its=apOpen(), m=$("modal");
   its.forEach(o=>{ const cb=m.querySelector(`[data-api="${o.t.i}"]`), a=m.querySelector(`[data-apa="${o.t.i}"]`); if(cb) cb.checked=AP.sel.has(o.t.i); if(a&&src!=="apa") a.value=AP.sel.has(o.t.i)?AP.sel.get(o.t.i):""; });
   if(src!=="tot") $("ap-tot").value=apSum()||"";
+  const all=$("ap-all"); if(all){ const full=its.length&&its.every(o=>AP.sel.get(o.t.i)>=o.left-0.005); all.checked=full; all.indeterminate=!full&&AP.sel.size>0; }
   const left=its.reduce((s,o)=>s+o.left,0), sum=apSum();
   $("ap-s").innerHTML=`沖銷 ${AP.sel.size} 項・合計 <b>${arAmt(sum)}</b>　沖完這一側尚餘 <b>${arAmt(Math.max(0,left-sum))}</b>${AP.over?`<div class="apw">⚠️ 超過尚餘 ${arAmt(AP.over)}，多出的部分不會存</div>`:""}`; }
 async function apSave(){
