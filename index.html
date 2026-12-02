@@ -870,7 +870,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v16・2026/12/01";
+const APP_VER="v17・2026/12/02";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -975,7 +975,7 @@ function build(raw){
   const tx=raw.tx.map((r,ix)=>({row:ix+2,i:Number(r[0]),d:String(r[1]||"").replace(/\//g,"-"),t:r[2]||"",a:r[3]||"",
     k:r[4]||"",c1:r[5]||"",c2:r[6]||"",n:r[7]||"",mc:r[8]||"",amt:num(r[9]),fee:num(r[10]),dc:num(r[11]),
     cu:r[12]||"TWD",pj:r[13]||"",tg:r[14]||"",ob:r[15]||"",ds:r[16]||"",r:RS[r[17]]||"",note:r[18]||"",
-    man:/app補記/.test(r[18]||""),cl:/^Claude補記/.test(r[18]||""),rate:num(r[19])||0,twd:(r[20]===undefined||r[20]==="")?null:num(r[20]),ro:Number(r[21])||0,cy:String(r[22]||"").replace(/\//g,"-").slice(0,10)})).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d)&&t.r!=="del");
+    man:/app補記/.test(r[18]||""),cl:/^Claude補記/.test(r[18]||""),rate:num(r[19])||0,twd:(r[20]===undefined||r[20]==="")?null:num(r[20]),ro:Number(r[21])||0,g:String(r[23]||"").trim(),cy:String(r[22]||"").replace(/\//g,"-").slice(0,10)})).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d)&&t.r!=="del");
   CAT=(raw.cat||[]).filter(r=>r[1]&&r[2]).map(r=>({tab:r[0],main:r[1],sub:r[2],col:r[3]||"#8a8578",ic:r[4]||"dot",st:r[6]||""}));
   const cnt={}; for(const t of tx) cnt[t.a]=(cnt[t.a]||0)+1;
   const accounts=raw.ac.filter(r=>r[1]&&r[0]!=="說明"&&r[2]).map(r=>({g:r[0]||"其他",n:r[1],cu:r[2]||"TWD",base:num(r[3]),bal:num(r[3]),
@@ -1006,7 +1006,8 @@ function build(raw){
   if(!tags.length) tags=["#Line Pay","#Apple Pay"].map(n=>({n,g:"支付",acc:"信用卡",one:true})).concat(["#支付寶","#微信支付"].map(n=>({n,g:"支付",acc:"玉山Unicard,聯邦賴點卡",one:true})),["#玩數位","#樂饗購","#趣旅行","#集精選"].map(n=>({n,g:"Cube 權益",acc:"國泰Cube",one:true})));
   const {mate,auto}=buildMates(tx);
   const projs=new Map((raw.pjs||[]).map((r,k)=>[String(r[0]||"").trim(),{n:String(r[0]||"").trim(),row:k+2,type:r[1]||"活動",s:String(r[2]||"").replace(/\//g,"-"),e:String(r[3]||"").replace(/\//g,"-"),arch:/封存/.test(r[4]||""),note:r[5]||""}]).filter(([k])=>k));
-  D={tx,wo,tags,mate,auto,projs,accounts,pend,people,ck,chk,cyc,meta:{today,groups,months:[...ms].sort(),
+  const gh=new Set(tx.map(t=>t.g).filter(Boolean));
+  D={tx,gh,wo,tags,mate,auto,projs,accounts,pend,people,ck,chk,cyc,meta:{today,groups,months:[...ms].sort(),
      arap:{bal:arTot?num(arTot[4]):0,note:arTot&&arTot[5]?arTot[5]:""},at:raw.at}};
 }
 function fromLedger(j){
@@ -1029,7 +1030,7 @@ async function pull(){
   if(!mcp||pulling) return false; pulling=true; setSync("","讀取中…");
   try{
     const pd=await rd("待決事項!A2:E80");           // 先單獨一個呼叫，讓授權提示只跳一次
-    const [tx,ac,ar,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls]=await Promise.all([rd("交易!A2:W"),rd("帳戶!A2:M60"),rd("應收應付!A2:F20"),rd("核對清單!A2:K3000"),rd("類別!A2:G400"),
+    const [tx,ac,ar,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls]=await Promise.all([rd("交易!A2:X"),rd("帳戶!A2:M60"),rd("應收應付!A2:F20"),rd("核對清單!A2:K3000"),rd("類別!A2:G400"),
       rd("帳戶確認!A2:F3000").catch(()=>[]),rd("信用卡週期例外!A2:F300").catch(()=>[]),rd("匯率!A2:C500").catch(()=>[]),rd("沖銷對應!A2:F5000").catch(()=>[]),rd("標籤!A2:E300").catch(()=>[]),rd("專案!A2:F300").catch(()=>[]),rd("檔案存檔!A1:K300").catch(()=>[])]);
     RAW={tx,ac,ar,pd,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls,at:Date.now()}; build(RAW); cset("sheet",RAW);
     src="sheet"; lastErr=null; lastPull=Date.now(); boot(); setSync("on","已連試算表");
@@ -1211,7 +1212,7 @@ function fxHint(x,c){ if(!c.def&&x.rate==null&&!(x.fa!=null&&x.twd!=null)) retur
   if(x.fa!=null&&x.twd!=null) return "兩格都是你填的，匯率由兩者算出";
   if(x.rate!=null) return "匯率是你填的"; const l=FXR.filter(r=>r.cu===x.cu&&r.d<=x.d).pop();
   return "預設匯率："+(l?l.d.slice(5).replace("-","/")+" 的匯率":"匯率分頁最新一筆")+"（可直接改）"; }
-function subFromTx(t){ return {row:t.row,i:t.i,d:t.d,t:t.t,a:t.a,k:t.k,c1:t.c1,c2:t.c2,n:t.n,mc:t.mc,amt:t.amt,
+function subFromTx(t){ return {g:t.g||"",row:t.row,i:t.i,d:t.d,t:t.t,a:t.a,k:t.k,c1:t.c1,c2:t.c2,n:t.n,mc:t.mc,amt:t.amt,
   fee:t.fee||0,dc:t.dc||0,cu:t.cu,pj:t.pj,tg:t.tg,ob:t.ob,ds:t.ds,note:t.note,lock:t.r==="ok",cl:t.cl,orig:null,fa:Math.abs(t.amt)||null,twd:t.twd,rate:t.rate||null,sg:t.amt<0?-1:1,fxd:false,ro:t.ro||0}; }
 function blankSub(base){ base=base||{}; const now=new Date();
   return {row:null,i:null,d:base.d||selDay||D.meta.today,t:base.t||String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),
@@ -1222,6 +1223,8 @@ function openEdit(i,ckRow){
   const byI=new Map(D.tx.map(x=>[x.i,x]));
   const same=sameRec;
   const grp=[t]; for(let j=t.i-1;same(byI.get(j),t)&&grp.length<12;j--) grp.unshift(byI.get(j)); for(let j=t.i+1;same(byI.get(j),t)&&grp.length<12;j++) grp.push(byI.get(j));
+  // 後來「加一項」補進來的（群組欄 X 相同）也算同一組
+  { const g0=grp.map(gk).find(Boolean); if(g0){ for(const y of D.tx) if(gk(y)===g0&&!grp.includes(y)) grp.push(y); grp.sort((a,b)=>a.i-b.i); } }
   if(grp.length===1&&isXf(t)&&D.mate&&D.mate.has(t.i)) grp.push(D.mate.get(t.i));
   const subs=grp.map(subFromTx); subs.forEach(x=>x.orig=JSON.stringify(rowVals(x).concat(fxVals(x))));
   ed={subs,sel:Math.max(0,grp.findIndex(x=>x.i===t.i)),ck:ckRow||null,isNew:false,panel:false,gmc:subs[0].mc||""};
@@ -1259,7 +1262,7 @@ function typeRow(cur,dis){
   const inMain=MAIN3.some(m=>m[0]===cur)||ed.xfer, other=OTHER.concat(OTHER.includes(cur)||MAIN3.some(m=>m[0]===cur)||/^轉/.test(cur)?[]:[cur]);
   return `<div class="ktype" role="radiogroup" aria-label="記錄類型">
     ${MAIN3.concat([["轉帳","xfer"]]).map(([k,c])=>{ const on=k==="轉帳"?!!ed.xfer:(!ed.xfer&&cur===k);
-      return `<button class="kb ${c} ${on?"on":""}" data-k="${k}" role="radio" aria-checked="${on}"${dis}>
+      return `<button class="kb ${c} ${on?"on":""}" data-kt="${k}" role="radio" aria-checked="${on}"${dis}>
       <span class="kic"><svg viewBox="0 0 24 24">${k==="收入"?'<path d="M12 19V5M6 11l6-6 6 6"/>':k==="支出"?'<path d="M12 5v14M6 13l6 6 6-6"/>':k==="轉帳"?P.swap2:P.doc}</svg></span>${k}</button>`}).join("")}
     ${ed.xfer?"":`<select id="e-kother" class="kother ${inMain?"":"on"}" aria-label="其他類型"${dis}><option value="">其他類型</option>${other.map(k=>`<option${!ed.xfer&&cur===k?" selected":""}>${k}</option>`).join("")}</select>`}
   </div>`; }
@@ -1537,7 +1540,14 @@ async function saveEd(confirmCk){
           const fv=fxVals(x); if(fv[0]!==""||fv[1]!==""||fv[2]!==""||r[19]||r[20]||r[21]){ await call("update_values",{spreadsheetId:SID,range:`交易!T${x.row}:V${x.row}`,values:[fv]}); while(r.length<22) r.push(""); r[19]=fv[0]; r[20]=fv[1]; r[21]=fv[2]; } } }
       else if(x.amt||x.n){ adds.push([next++].concat(v,["","app補記 "+stamp],fxVals(x))); }
     }
-    if(adds.length){ await call("append_values",{spreadsheetId:SID,range:"交易!A1:V1",values:adds}); appended=true; changed=true; }
+    // 舊紀錄後面「加一項」：序號不會連在一起，用 X 欄「群組」把它們綁成同一組
+    const olds=ed.subs.filter(x=>x.row);
+    if(adds.length&&olds.length&&!ed.xfer){
+      const gid=olds.map(x=>x.g).find(Boolean)||String(olds[0].i);
+      adds.forEach(r=>{ while(r.length<22) r.push(""); r.push("",gid); });
+      for(const x of olds) if(x.g!==gid){ await call("update_values",{spreadsheetId:SID,range:`交易!X${x.row}`,values:[[gid]]}); const r=RAW.tx[x.row-2]; if(r){ while(r.length<24) r.push(""); r[23]=gid; } }
+    }
+    if(adds.length){ await call("append_values",{spreadsheetId:SID,range:adds[0].length>22?"交易!A1:X1":"交易!A1:V1",values:adds}); appended=true; changed=true; }
     if(ed.ck){
       const ck=D.ck.find(c=>c.row===ed.ck), rep=ed.rep!=null?ed.rep:ck.reply;
       const st=confirmCk?"✅ 已確認":ck.st, dt=confirmCk?iso(new Date()).replace(/-/g,"/"):ck.date;
@@ -1669,11 +1679,11 @@ function edClick(e){
   if(T("#eok")){ saveEd(true); return true; }
   const ch=T("[data-chip]"); if(ch){ readEd(); ed.sel=Number(ch.dataset.chip); ed.panel=false; ed.pick=null; ed.delArm=null; renderEd(); return true; }
   if(T("#eadd")){ readEd(); const b=ed.subs[ed.sel]; const y=blankSub(b); y.mc=ed.gmc!=null&&ed.gmc!==""?ed.gmc:(b.mc||""); y.k="應付款項"; ed.subs.push(y); ed.sel=ed.subs.length-1; renderEd(); return true; }
-  const kb=T("[data-k]"); if(kb){ readEd();
-    if(kb.dataset.k==="轉帳"){ if(!ed.xfer) enterXfer(); renderEd(); return true; }
-    if(ed.xfer){ if(leaveXfer(kb.dataset.k)) renderEd(); return true; }
+  const kb=T("[data-kt]"); if(kb){ readEd();
+    if(kb.dataset.kt==="轉帳"){ if(!ed.xfer) enterXfer(); renderEd(); return true; }
+    if(ed.xfer){ if(leaveXfer(kb.dataset.kt)) renderEd(); return true; }
     const x=ed.subs[ed.sel]; if(x.lock) return true;
-    const old=x.k; x.k=kb.dataset.k; const sv=signFor(x.k,x.amt); if(sv!==null) x.amt=sv;
+    const old=x.k; x.k=kb.dataset.kt; const sv=signFor(x.k,x.amt); if(sv!==null) x.amt=sv;
     if(old!==x.k&&(x.c1===old||x.c1==="")&&x.k==="手續費"){ x.c1=x.c2="手續費"; }
     renderEd(); return true; }
   const pkb=T("[data-pick]"); if(pkb){ readEd(); ed.pick={kind:pkb.dataset.pick,side:pkb.dataset.side!=null?Number(pkb.dataset.side):null}; renderEd(); return true; }
@@ -1798,7 +1808,7 @@ async function setSave(){
     await call("update_values",{spreadsheetId:SID,range:`類別!A2:G${out.length+1}`,values:out});
     RAW.cat=rows.map(r=>r.map(String));
     if(SC.syncTx&&SC.ren.some(r=>r.n>0)){
-      RAW.tx=await rd("交易!A2:W");   // 先抓最新的，避免蓋掉別處剛改的類別
+      RAW.tx=await rd("交易!A2:X");   // 先抓最新的，避免蓋掉別處剛改的類別
       const cols=RAW.tx.map(r=>{ let c1=r[5]||"", c2=r[6]||"";
         for(const x of SC.ren){ if(x.tab==="系統"){ if(c1===x.old){c1=x.neu; if(c2===x.old) c2=x.neu;} }
           else if(x.lvl==="main"){ if(c1===x.old) c1=x.neu; } else if(c1===x.main&&c2===x.old) c2=x.neu; }
@@ -1888,8 +1898,9 @@ function buildMates(tx){
     cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     for(const [,,o,n] of cand){ if(mate.has(o.i)||mate.has(n.i)) continue; mate.set(o.i,n); mate.set(n.i,o); auto.add(o.i); auto.add(n.i); } }
   return {mate,auto}; }
+function gk(t){ return t?(t.g||(D&&D.gh&&D.gh.has(String(t.i))?String(t.i):"")):""; }
 function runs(list){ const out=[]; for(const t of list){ const r=out[out.length-1];
-  if(r&&Math.abs(r[r.length-1].i-t.i)===1&&sameRec(r[0],t)) r.push(t); else out.push([t]); }
+  if(r&&((Math.abs(r[r.length-1].i-t.i)===1&&sameRec(r[0],t))||(gk(t)&&gk(t)===gk(r[0])))) r.push(t); else out.push([t]); }
   // 自動配對的轉帳：兩邊都在這份清單裡就合成一筆
   if(!D||!D.mate) return out;
   const pos=new Map(); out.forEach((r,k)=>{ if(r.length===1) pos.set(r[0].i,k); });
@@ -2031,7 +2042,7 @@ async function clApply(){
   const nc1=tab==="系統"?sub:main, nc2=sub;
   const b=$("cl-go"); if(b){ b.disabled=true; b.textContent="寫入中…"; }
   try{
-    const fresh=await rd("交易!A2:W"); const now=new Date(), stamp=iso(now)+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    const fresh=await rd("交易!A2:X"); const now=new Date(), stamp=iso(now)+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
     let n=0; const cols=[], notes=[];
     for(const r of fresh){ while(r.length<19) r.push("");
       if(ids.has(String(r[0]))&&r[17]!=="已對帳"){ r[5]=nc1; r[6]=nc2; r[18]=stampNote(r[18],"改類別",stamp); n++; }
@@ -2234,7 +2245,7 @@ async function saveConfirm(){
   try{
     await call("append_values",{spreadsheetId:SID,range:"帳戶確認!A1:F1",values:[[A.n,d,t,bal,A.cu,$("cf-n").value||""]]});
     let n=0;
-    if(lock){ const fresh=await rd("交易!A2:W"), key=ckey(d,t), col=fresh.map(r=>{ let v=r[17]||"";
+    if(lock){ const fresh=await rd("交易!A2:X"), key=ckey(d,t), col=fresh.map(r=>{ let v=r[17]||"";
         const dd=String(r[1]||"").replace(/\//g,"-"), k=dd+" "+String(r[2]||"").padStart(5,"0")+" "+String(r[0]).padStart(6,"0");
         if(r[3]===A.n&&v!=="已刪除"&&v!=="已對帳"&&k<=key){ v="已對帳"; n++; } return [v]; });
       if(n) await call("update_values",{spreadsheetId:SID,range:`交易!R2:R${col.length+1}`,values:col}); }
