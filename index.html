@@ -312,6 +312,8 @@ button.sync{appearance:none;font:inherit;font-size:10.5px;cursor:pointer}
 .apr{font-size:12px;color:var(--fg-2);white-space:nowrap}
 .apit .apa{width:100%;text-align:right;padding:6px 8px;font-size:14px}
 .aps{font-size:12.5px;color:var(--fg-2);margin:2px 0 10px}.apw{color:var(--neg);margin-top:4px}
+.apday{display:flex;align-items:center;gap:8px;margin:10px 2px 2px;font-size:13px;cursor:pointer}.apday input{width:16px;height:16px;margin:0;accent-color:var(--accent)}.apday span{margin-left:auto;font-weight:600}
+.apv{font-weight:600;white-space:nowrap}.apit.pos .apv,.apday .pos,.sh .pos,.apnet .pos{color:var(--pos)}.apit.neg .apv,.apday .neg,.sh .neg,.apnet .neg{color:var(--neg)}.aptag{font-style:normal;font-size:11px;font-weight:500;margin-left:6px;padding:1px 6px;border-radius:8px;background:var(--bg-2,#eee);color:var(--fg-2)}
 .apsec{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:6px 2px 0}.apsec.ar b{color:var(--neg)}.apsec.ap b{color:var(--pos)}.apsec.rr b,.apsec.rp b{color:var(--fg-2)}.apsec span{color:var(--fg-2);font-size:12.5px}
 .apnet{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:4px 0 8px}.apnet div{display:flex;justify-content:space-between}.apnet .n{color:var(--neg)}.apnet .p{color:var(--pos)}.apnet .nt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px;font-size:15px}
 .apseg{display:flex;gap:6px;margin:6px 0}.apseg button{flex:1;appearance:none;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px;font:inherit;cursor:pointer;color:var(--fg-2)}.apseg button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
@@ -874,7 +876,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v22・2026/12/02";
+const APP_VER="v23・2026/12/02";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -2343,16 +2345,21 @@ function apSums(){ const its=apOpen(), by=new Map(its.map(o=>[o.t.i,o])); let ar
 function renderArPay(){
   const ar=apOpen("ar"), ap=apOpen("ap"), rr=apOpen("rr"), rp=apOpen("rp"), its=ar.concat(ap,rr,rp);
   const accs=D.accounts.filter(a=>a.cu==="TWD"&&a.n!=="應收應付款項");
-  const row=o=>`<div class="apit ${o.side}"><label><input type="checkbox" data-api="${o.t.i}"${AP.sel.has(o.t.i)?" checked":""}>
-        <span class="apn"><b>${esc(o.t.n||o.t.c2||o.t.k)}</b><span>${esc(o.t.d.slice(2).replace(/-/g,"/"))}・#${o.t.i}${o.rep?(o.used>0.5?`・原 ${arAmt(o.amt)}・已對應 ${arAmt(o.used)}`:""):o.paid>0.5?`・原 ${arAmt(o.amt)}・已沖 ${arAmt(o.paid)}`:""}</span></span></label>
-        <span class="apr">${o.rep?"未對應":"尚餘"} ${arAmt(o.left)}</span>
-        <input class="ein apa" type="text" inputmode="decimal" data-apa="${o.t.i}" value="${AP.sel.has(o.t.i)?AP.sel.get(o.t.i):""}" placeholder="0" aria-label="#${o.t.i} 這次沖銷金額"></div>`;
-  const sec=(lst,cls,lab)=>lst.length?`<div class="apsec ${cls}"><b>${lab}</b><span>${lst.length} 項・${arAmt(lst.reduce((s,o)=>s+o.left,0))}</span></div>`+lst.map(row).join(""):"";
+  // 一律用正負號呈現：＋＝他應還你、－＝你應還他（他還過你的舊款是－，你還過他的舊款是＋）
+  const SG={ar:1,ap:-1,rr:-1,rp:1}, sgn=v=>(v>0?"+":v<0?"−":"")+nf(Math.abs(v));
+  const row=o=>{ const v=SG[o.side]*o.left;
+    return `<div class="apit ${v>0?"pos":"neg"}"><label><input type="checkbox" data-api="${o.t.i}"${AP.sel.has(o.t.i)?" checked":""}>
+        <span class="apn"><b>${esc(o.t.n||o.t.c2||o.t.k)}${o.rep?`<em class="aptag">${o.side==="rr"?"他還款":"你還款"}</em>`:""}</b><span>#${o.t.i}・${esc(o.t.a)}${o.paid>0.5||o.used>0.5?`・原 ${arAmt(o.amt)}`:""}</span></span></label>
+        <span class="apv">${sgn(v)}</span>
+        <input class="ein apa" type="text" inputmode="decimal" data-apa="${o.t.i}" value="${AP.sel.has(o.t.i)?AP.sel.get(o.t.i):""}" placeholder="0" aria-label="#${o.t.i} 這次結清金額"></div>`; };
+  const days=[]; its.slice().sort((x,y)=>tkey(y.t).localeCompare(tkey(x.t))).forEach(o=>{ const g=days[days.length-1]; if(g&&g.d===o.t.d) g.l.push(o); else days.push({d:o.t.d,l:[o]}); });
+  const listHtml=days.map(g=>{ const sum=g.l.reduce((v,o)=>v+SG[o.side]*o.left,0);
+    return `<label class="apday"><input type="checkbox" data-apday="${g.d}"><b>${g.d.replace(/-/g,"/")}（週${DOW[parse(g.d).getDay()]}）</b><span class="${sum>0?"pos":sum<0?"neg":""}">${sgn(sum)}</span></label>`+g.l.map(row).join(""); }).join("");
   $("modal").innerHTML=`<div class="sheet" id="sheet"><div class="sheetin" role="dialog" aria-label="收款／還款">
     <h3>收還款・${esc(AP.ob)}</h3>
-    <div class="sh">勾選這次要結清的帳，他欠你和你欠他的會互相抵銷，下面算出實際要收或要付的金額。舊的還款還沒對應到哪幾筆的，列在最下面：跟對應的帳一起勾，算出 0 就只記對應、不新增收付。金額預設是尚餘，可以改成部分金額。</div>
+    <div class="sh">所有還沒結清的帳都列在這裡：<b class="pos">＋</b> 是他應還你，<b class="neg">－</b> 是你應還他（舊的還款也在裡面）。勾選的會在最下面自動加總；勾日期可以一次選整天。加總剛好 0 就只記對應、不新增收付。</div>
     ${its.length>1?`<label class="apall"><input type="checkbox" id="ap-all"><b>全選</b><span>${its.length} 項</span></label>`:""}
-    <div class="aplist">${its.length?sec(ar,"ar","他欠你")+sec(ap,"ap","你欠他")+sec(rr,"rr","他已還你・還沒對應")+sec(rp,"rp","你已還他・還沒對應"):`<div class="empty"><b>沒有未結清的項目</b></div>`}</div>
+    <div class="aplist">${its.length?listHtml:`<div class="empty"><b>沒有未結清的項目</b></div>`}</div>
     <div class="apnet" id="ap-net"></div>
     <div class="fpr tot"><label for="ap-tot" id="ap-totl">實際金額（台幣）</label><input id="ap-tot" class="ein" type="text" inputmode="decimal" value="" placeholder="0"></div>
     <div class="aps" id="ap-s"></div>
@@ -2372,6 +2379,7 @@ function renderArPay(){
       if(v>0) AP.sel.set(i,Math.min(v,o.left)); else AP.sel.delete(i); AP.over=v>o.left+0.005?v-o.left:0; AP.dir=null; apPaint("apa"); return; }
     if(el.id==="ap-ds") AP.ds=el.value; if(el.id==="ap-t") AP.t=el.value; };
   m.onchange=e=>{ if(!AP) return; const el=e.target;
+    if(el.dataset.apday){ const l=apOpen().filter(o=>o.t.d===el.dataset.apday); l.forEach(o=>{ if(el.checked) AP.sel.set(o.t.i,o.left); else AP.sel.delete(o.t.i); }); AP.over=0; AP.dir=null; apPaint(); return; }
     if(el.id==="ap-all"){ AP.sel=new Map(); if(el.checked) apOpen().forEach(o=>AP.sel.set(o.t.i,o.left)); AP.over=0; AP.dir=null; apPaint(); return; }
     if(el.dataset.api){ const i=Number(el.dataset.api), o=apOpen().find(x=>x.t.i===i); if(el.checked){ let v=o.left;
         if(o.rep){ // 勾舊還款時，金額預設只補足同一側已勾項目還差的部分
@@ -2386,8 +2394,9 @@ function apPaint(src){ const its=apOpen(), m=$("modal");
   if(src!=="tot") $("ap-tot").value=Math.abs(S.net)||"";
   $("ap-totl").textContent=dir==="ap"?"實際我還他（台幣）":dir==="ar"?"實際他還我（台幣）":"實際金額（台幣）";
   $("ap-al").textContent=dir==="ap"?"付款帳戶":dir==="ar"?"收到的帳戶":"帳戶";
+  m.querySelectorAll("[data-apday]").forEach(c=>{ const l=its.filter(o=>o.t.d===c.dataset.apday), n=l.filter(o=>AP.sel.has(o.t.i)).length; c.checked=n===l.length; c.indeterminate=n>0&&n<l.length; });
   const all=$("ap-all"); if(all){ const full=its.length&&its.every(o=>AP.sel.get(o.t.i)>=o.left-0.005); all.checked=full; all.indeterminate=!full&&AP.sel.size>0; }
-  $("ap-net").innerHTML=AP.sel.size?`<div class="nt"><span>${dir==="ap"?"你要付他":dir==="ar"?"他要給你":"剛好抵銷，只記對應"}</span><b>${arAmt(S.net)}</b></div>`:"";
+  $("ap-net").innerHTML=AP.sel.size?`<div class="nt"><span>已勾 ${AP.sel.size} 項合計 <b class="${S.net>0?"pos":S.net<0?"neg":""}">${S.net>0?"+":S.net<0?"−":""}${nf(Math.abs(S.net))}</b></span><b>${dir==="ap"?"你應還他 "+arAmt(S.net):dir==="ar"?"他應還你 "+arAmt(S.net):"剛好抵銷，只記對應"}</b></div>`:`<div class="nt"><span>勾選明細後，合計會顯示在這裡</span></div>`;
   const sg={ar:-1,ap:1,rr:1,rp:-1}, left=its.reduce((s,o)=>s+sg[o.side]*o.left,0)+S.ar-S.ap;
   $("ap-s").innerHTML=`沖銷 ${AP.sel.size} 項　沖完之後：${Math.abs(left)<0.5?"<b>已結清</b>":`${arSide(left)} <b>${arAmt(left)}</b>`}${AP.over?`<div class="apw">⚠️ 超過尚餘 ${arAmt(AP.over)}，多出的部分不會存</div>`:""}`; }
 async function apSave(){
