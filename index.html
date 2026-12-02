@@ -312,7 +312,7 @@ button.sync{appearance:none;font:inherit;font-size:10.5px;cursor:pointer}
 .apr{font-size:12px;color:var(--fg-2);white-space:nowrap}
 .apit .apa{width:100%;text-align:right;padding:6px 8px;font-size:14px}
 .aps{font-size:12.5px;color:var(--fg-2);margin:2px 0 10px}.apw{color:var(--neg);margin-top:4px}
-.apsec{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:6px 2px 0}.apsec.ar b{color:var(--neg)}.apsec.ap b{color:var(--pos)}.apsec span{color:var(--fg-2);font-size:12.5px}
+.apsec{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:6px 2px 0}.apsec.ar b{color:var(--neg)}.apsec.ap b{color:var(--pos)}.apsec.rr b,.apsec.rp b{color:var(--fg-2)}.apsec span{color:var(--fg-2);font-size:12.5px}
 .apnet{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:4px 0 8px}.apnet div{display:flex;justify-content:space-between}.apnet .n{color:var(--neg)}.apnet .p{color:var(--pos)}.apnet .nt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px;font-size:15px}
 .apseg{display:flex;gap:6px;margin:6px 0}.apseg button{flex:1;appearance:none;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px;font:inherit;cursor:pointer;color:var(--fg-2)}.apseg button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
 .apst{color:var(--fg-2)}.apst.done{color:var(--pos)}
@@ -873,7 +873,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v20・2026/12/02";
+const APP_VER="v21・2026/12/02";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -2309,13 +2309,14 @@ function arapListHtml(){
 function arapItems(g,side){
   const isItem=t=>side==="ar"?(t.k==="應收款項"&&twdOf(t)<0):(t.k==="應付款項"&&twdOf(t)>0);
   const isRep=t=>side==="ar"?(t.k==="應收款項"&&twdOf(t)>0):(t.k==="應付款項"&&twdOf(t)<0);
-  const items=g.recs.filter(isItem).sort((a,b)=>tkey(a).localeCompare(tkey(b))).map(t=>({t,amt:Math.abs(twdOf(t)),paid:0,link:0,fifo:0}));
+  const items=g.recs.filter(isItem).sort((a,b)=>tkey(a).localeCompare(tkey(b))).map(t=>({t,amt:Math.abs(twdOf(t)),paid:0,link:0}));
   const by=new Map(items.map(o=>[o.t.i,o])), used=new Map();
   for(const w of (D.wo||[])){ const o=by.get(w.i); if(!o) continue; o.paid+=w.v; o.link+=w.v; used.set(w.rep,(used.get(w.rep)||0)+w.v); }
-  let pool=0; for(const r of g.recs) if(isRep(r)) pool+=Math.max(0,Math.abs(twdOf(r))-(used.get(r.i)||0));
-  for(const o of items){ const take=Math.min(pool,Math.max(0,o.amt-o.paid)); o.paid+=take; o.fifo+=take; pool-=take; }
   items.forEach(o=>{ o.left=Math.max(0,Math.round((o.amt-o.paid)*100)/100); });
-  return {items,extra:pool}; }
+  // 還沒對應到任何項目的還款（只看有沒有在「沖銷對應」裡，不再依時間推算）
+  const reps=g.recs.filter(isRep).sort((a,b)=>tkey(a).localeCompare(tkey(b))).map(t=>{ const amt=Math.abs(twdOf(t)), u=used.get(t.i)||0; return {t,amt,used:u,left:Math.max(0,Math.round((amt-u)*100)/100)}; });
+  const extra=reps.reduce((v,r)=>v+r.left,0);
+  return {items,reps,extra}; }
 let AP=null;
 function openArPay(){
   const g=arapGroups().find(x=>x.n===arapOb); if(!g) return;
@@ -2323,29 +2324,31 @@ function openArPay(){
   AP={ob:g.n,sel:new Map(),a:(D.accounts.find(a=>a.n==="錢包")||{}).n||"",d:iso(now),t:String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),ds:"",over:0};
   renderArPay(); }
 /* 兩側未結清項目：ar＝他欠我、ap＝我欠他 */
+/* 未結清項目：ar＝他欠你、ap＝你欠他；rr＝他已還你但還沒對應、rp＝你已還他但還沒對應 */
 function apOpen(side){ const g=arapGroups().find(x=>x.n===AP.ob); if(!g) return [];
-  // 另一側多還的錢（例如你還他的比借的多）也算進這一側，id 用負數：-1＝你多還他、-2＝他多還你
-  const X={ar:arapItems(g,"ap").extra,ap:arapItems(g,"ar").extra};
-  const f=s=>{ const l=arapItems(g,s).items.filter(o=>o.left>0.5).map(o=>Object.assign(o,{side:s,k:s==="ar"?"應收款項":"應付款項"}));
-    const x=Math.round(X[s]*100)/100; if(x>0.5) l.push({t:{i:s==="ar"?-1:-2,n:s==="ar"?"你多還他的錢":"他多還你的錢",d:"",k:""},amt:x,paid:0,left:x,side:s,k:s==="ar"?"應付款項":"應收款項",xtra:1});
-    return l; };
-  return side?f(side):f("ar").concat(f("ap")); }
+  const A=arapItems(g,"ar"), P=arapItems(g,"ap");
+  const L={ar:A.items.filter(o=>o.left>0.5).map(o=>Object.assign(o,{side:"ar",k:"應收款項"})),
+    ap:P.items.filter(o=>o.left>0.5).map(o=>Object.assign(o,{side:"ap",k:"應付款項"})),
+    rr:A.reps.filter(o=>o.left>0.5).map(o=>Object.assign(o,{side:"rr",k:"應收款項",rep:1})),
+    rp:P.reps.filter(o=>o.left>0.5).map(o=>Object.assign(o,{side:"rp",k:"應付款項",rep:1}))};
+  return side?L[side]:L.ar.concat(L.ap,L.rr,L.rp); }
 function apSums(){ const its=apOpen(), by=new Map(its.map(o=>[o.t.i,o])); let ar=0,ap=0;
-  AP.sel.forEach((v,i)=>{ const o=by.get(i); if(!o) return; if(o.side==="ar") ar+=v; else ap+=v; });
+  // ar＝讓他欠你減少的（他欠你的項目、你已還他還沒對應的）；ap＝讓你欠他減少的
+  AP.sel.forEach((v,i)=>{ const o=by.get(i); if(!o) return; if(o.side==="ar") ar+=v; else if(o.side==="ap") ap+=v; else if(o.side==="rr") ar-=v; else ap-=v; });
   ar=Math.round(ar*100)/100; ap=Math.round(ap*100)/100; return {ar,ap,net:Math.round((ar-ap)*100)/100}; }
 function renderArPay(){
-  const ar=apOpen("ar"), ap=apOpen("ap"), its=ar.concat(ap);
+  const ar=apOpen("ar"), ap=apOpen("ap"), rr=apOpen("rr"), rp=apOpen("rp"), its=ar.concat(ap,rr,rp);
   const accs=D.accounts.filter(a=>a.cu==="TWD"&&a.n!=="應收應付款項");
   const row=o=>`<div class="apit ${o.side}"><label><input type="checkbox" data-api="${o.t.i}"${AP.sel.has(o.t.i)?" checked":""}>
-        <span class="apn"><b>${esc(o.t.n||o.t.c2||o.t.k)}</b><span>${o.xtra?"還款超過借款的部分":esc(o.t.d.slice(2).replace(/-/g,"/"))+"・#"+o.t.i}${o.paid>0.5?`・原 ${arAmt(o.amt)}・已沖 ${arAmt(o.paid)}`:""}</span></span></label>
-        <span class="apr">尚餘 ${arAmt(o.left)}</span>
-        <input class="ein apa" type="text" inputmode="decimal" data-apa="${o.t.i}" value="${AP.sel.has(o.t.i)?AP.sel.get(o.t.i):""}" placeholder="0" aria-label="${o.xtra?esc(o.t.n):"#"+o.t.i} 這次沖銷金額"></div>`;
+        <span class="apn"><b>${esc(o.t.n||o.t.c2||o.t.k)}</b><span>${esc(o.t.d.slice(2).replace(/-/g,"/"))}・#${o.t.i}${o.rep?(o.used>0.5?`・原 ${arAmt(o.amt)}・已對應 ${arAmt(o.used)}`:""):o.paid>0.5?`・原 ${arAmt(o.amt)}・已沖 ${arAmt(o.paid)}`:""}</span></span></label>
+        <span class="apr">${o.rep?"未對應":"尚餘"} ${arAmt(o.left)}</span>
+        <input class="ein apa" type="text" inputmode="decimal" data-apa="${o.t.i}" value="${AP.sel.has(o.t.i)?AP.sel.get(o.t.i):""}" placeholder="0" aria-label="#${o.t.i} 這次沖銷金額"></div>`;
   const sec=(lst,cls,lab)=>lst.length?`<div class="apsec ${cls}"><b>${lab}</b><span>${lst.length} 項・${arAmt(lst.reduce((s,o)=>s+o.left,0))}</span></div>`+lst.map(row).join(""):"";
   $("modal").innerHTML=`<div class="sheet" id="sheet"><div class="sheetin" role="dialog" aria-label="收款／還款">
     <h3>收還款・${esc(AP.ob)}</h3>
-    <div class="sh">勾選這次要結清的帳，他欠你和你欠他的會互相抵銷，下面算出實際要收或要付的金額。金額預設是該項尚餘，可以改成部分金額。</div>
+    <div class="sh">勾選這次要結清的帳，他欠你和你欠他的會互相抵銷，下面算出實際要收或要付的金額。舊的還款還沒對應到哪幾筆的，列在最下面：跟對應的帳一起勾，算出 0 就只記對應、不新增收付。金額預設是尚餘，可以改成部分金額。</div>
     ${its.length>1?`<label class="apall"><input type="checkbox" id="ap-all"><b>全選</b><span>${its.length} 項</span></label>`:""}
-    <div class="aplist">${its.length?sec(ar,"ar","他欠你")+sec(ap,"ap","你欠他"):`<div class="empty"><b>沒有未結清的項目</b></div>`}</div>
+    <div class="aplist">${its.length?sec(ar,"ar","他欠你")+sec(ap,"ap","你欠他")+sec(rr,"rr","他已還你・還沒對應")+sec(rp,"rp","你已還他・還沒對應"):`<div class="empty"><b>沒有未結清的項目</b></div>`}</div>
     <div class="apnet" id="ap-net"></div>
     <div class="fpr tot"><label for="ap-tot" id="ap-totl">實際金額（台幣）</label><input id="ap-tot" class="ein" type="text" inputmode="decimal" value="" placeholder="0"></div>
     <div class="aps" id="ap-s"></div>
@@ -2366,7 +2369,11 @@ function renderArPay(){
     if(el.id==="ap-ds") AP.ds=el.value; if(el.id==="ap-t") AP.t=el.value; };
   m.onchange=e=>{ if(!AP) return; const el=e.target;
     if(el.id==="ap-all"){ AP.sel=new Map(); if(el.checked) apOpen().forEach(o=>AP.sel.set(o.t.i,o.left)); AP.over=0; AP.dir=null; apPaint(); return; }
-    if(el.dataset.api){ const i=Number(el.dataset.api), o=apOpen().find(x=>x.t.i===i); if(el.checked) AP.sel.set(i,o.left); else AP.sel.delete(i); AP.over=0; AP.dir=null; apPaint(); }
+    if(el.dataset.api){ const i=Number(el.dataset.api), o=apOpen().find(x=>x.t.i===i); if(el.checked){ let v=o.left;
+        if(o.rep){ // 勾舊還款時，金額預設只補足同一側已勾項目還差的部分
+          const all=apOpen(); let need=0; AP.sel.forEach((x,j)=>{ const q=all.find(z=>z.t.i===j); if(q&&q.k===o.k) need+=q.rep?-x:x; });
+          if(need>0.5) v=Math.round(Math.min(o.left,need)*100)/100; }
+        AP.sel.set(i,v); } else AP.sel.delete(i); AP.over=0; AP.dir=null; apPaint(); }
     if(el.id==="ap-a") AP.a=el.value; if(el.id==="ap-d") AP.d=el.value; };
   apPaint(); }
 function apPaint(src){ const its=apOpen(), m=$("modal");
@@ -2376,9 +2383,8 @@ function apPaint(src){ const its=apOpen(), m=$("modal");
   $("ap-totl").textContent=dir==="ap"?"實際我還他（台幣）":dir==="ar"?"實際他還我（台幣）":"實際金額（台幣）";
   $("ap-al").textContent=dir==="ap"?"付款帳戶":dir==="ar"?"收到的帳戶":"帳戶";
   const all=$("ap-all"); if(all){ const full=its.length&&its.every(o=>AP.sel.get(o.t.i)>=o.left-0.005); all.checked=full; all.indeterminate=!full&&AP.sel.size>0; }
-  $("ap-net").innerHTML=AP.sel.size?`<div><span>他欠你 沖銷</span><b class="n">${arAmt(S.ar)}</b></div><div><span>你欠他 沖銷</span><b class="p">${arAmt(S.ap)}</b></div>
-    <div class="nt"><span>${dir==="ap"?"你要付他":dir==="ar"?"他要給你":"互相抵銷"}</span><b>${arAmt(S.net)}</b></div>`:"";
-  const left=its.reduce((s,o)=>s+(o.side==="ar"?-o.left:o.left),0)+S.ar-S.ap;
+  $("ap-net").innerHTML=AP.sel.size?`<div class="nt"><span>${dir==="ap"?"你要付他":dir==="ar"?"他要給你":"剛好抵銷，只記對應"}</span><b>${arAmt(S.net)}</b></div>`:"";
+  const sg={ar:-1,ap:1,rr:1,rp:-1}, left=its.reduce((s,o)=>s+sg[o.side]*o.left,0)+S.ar-S.ap;
   $("ap-s").innerHTML=`沖銷 ${AP.sel.size} 項　沖完之後：${Math.abs(left)<0.5?"<b>已結清</b>":`${arSide(left)} <b>${arAmt(left)}</b>`}${AP.over?`<div class="apw">⚠️ 超過尚餘 ${arAmt(AP.over)}，多出的部分不會存</div>`:""}`; }
 async function apSave(){
   if(!canWrite()) return; const S=apSums(), its=apOpen(), byI=new Map(its.map(o=>[o.t.i,o]));
@@ -2389,28 +2395,34 @@ async function apSave(){
     const now=new Date(), stamp=iso(now)+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
     let next=await freshSeq(); const rows=[], links=[];
     const both=S.ar>0&&S.ap>0, tail=both?`（實際${S.net>=0?"他還我":"我還他"} ${arAmt(S.net)}）`:"";
-    for(const k of ["應收款項","應付款項"]){ const sel=[...AP.sel.keys()].map(i=>byI.get(i)).filter(o=>o&&o.k===k); if(!sel.length) continue;
-      // 他欠你的項目→收進來（＋），你欠他的項目→付出去（－）
-      const amt=Math.round(sel.reduce((v,o)=>v+(o.side==="ar"?1:-1)*AP.sel.get(o.t.i),0)*100)/100; if(Math.abs(amt)<0.005) continue;
-      const ids=sel.filter(o=>!o.xtra).map(o=>o.t.i), xs=sel.filter(o=>o.xtra);
-      const ds=AP.ds||("沖銷 "+[...ids.map(i=>"#"+i),...xs.map(o=>o.t.n)].join("、")+tail);
-      rows.push([next,AP.d,t,AP.a,k,k,"還款","還款","",amt,"","","TWD","","",AP.ob,ds,"","app補記 還款 "+stamp,"","",""]);
-      ids.forEach(i=>links.push([next,i,AP.sel.get(i),AP.ob,byI.get(i).side==="ar"?"他還我":"我還他",stamp])); next++; }
-    if(!rows.length){ go.disabled=false; go.textContent="存入"; toast("勾選的金額互相抵銷為 0，沒有要寫入的"); return; }
-    await call("append_values",{spreadsheetId:SID,range:"交易!A1:V1",values:rows});
+    for(const k of ["應收款項","應付款項"]){
+      const it=[...AP.sel.keys()].map(i=>byI.get(i)).filter(o=>o&&o.k===k&&!o.rep), rp=[...AP.sel.keys()].map(i=>byI.get(i)).filter(o=>o&&o.k===k&&o.rep);
+      if(!it.length&&!rp.length) continue;
+      const iSum=it.reduce((v,o)=>v+AP.sel.get(o.t.i),0), rSum=rp.reduce((v,o)=>v+AP.sel.get(o.t.i),0);
+      const amt=Math.round((iSum-rSum)*100)/100*(k==="應收款項"?1:-1);
+      // 先用已經存在的舊還款對應項目，不夠的才由新的一筆還款補上
+      const need=it.map(o=>({i:o.t.i,v:AP.sel.get(o.t.i)})), src=rp.map(o=>({i:o.t.i,v:AP.sel.get(o.t.i)}));
+      const newId=Math.abs(amt)>=0.005?next:null, lab=side=>side==="ar"||k==="應收款項"?"他還我":"我還他";
+      for(const n of need){ for(const r of src){ if(n.v<=0.005) break; if(r.v<=0.005) continue; const x=Math.round(Math.min(n.v,r.v)*100)/100; links.push([r.i,n.i,x,AP.ob,lab(),stamp]); n.v-=x; r.v-=x; }
+        if(n.v>0.005&&newId) links.push([newId,n.i,Math.round(n.v*100)/100,AP.ob,lab(),stamp]); }
+      if(newId){ const ids=it.map(o=>o.t.i), ds=AP.ds||("沖銷 "+ids.map(i=>"#"+i).join("、")+(rp.length?"；併用舊還款 "+rp.map(o=>"#"+o.t.i).join("、"):"")+tail);
+        rows.push([next,AP.d,t,AP.a,k,k,"還款","還款","",amt,"","","TWD","","",AP.ob,ds,"","app補記 還款 "+stamp,"","",""]); next++; } }
+    if(!rows.length&&!links.length){ go.disabled=false; go.textContent="存入"; toast("沒有要寫入的"); return; }
+    if(rows.length) await call("append_values",{spreadsheetId:SID,range:"交易!A1:V1",values:rows});
     if(links.length) await call("append_values",{spreadsheetId:SID,range:"沖銷對應!A1:F1",values:links});
-    $("modal").innerHTML=""; AP=null; toast("已存入還款 #"+rows.map(r=>r[0]).join("、")+"，正在重新讀取…"); const ok=await pull(); toast(ok?"還款已存好":"已寫進試算表，但重新讀取失敗，請按右上角重新讀取");
+    $("modal").innerHTML=""; AP=null; toast((rows.length?"已存入還款 #"+rows.map(r=>r[0]).join("、"):"已記下 "+links.length+" 筆對應")+"，正在重新讀取…"); const ok=await pull(); toast(ok?"還款已存好":"已寫進試算表，但重新讀取失敗，請按右上角重新讀取");
   }catch(e){ go.disabled=false; go.textContent="存入"; toast("沒有寫入："+errMsg(e)); } }
 function arapDetailHtml(){
   const g=arapGroups().find(x=>x.n===arapOb); if(!g) return '<div class="empty"><b>找不到這個對象</b></div>';
   const recs=g.recs.slice().sort((a,b)=>tkey(b).localeCompare(tkey(a))), shown=recs.slice(0,lim);
   const diff=g.hist-g.net, anchorTxt=Math.round(g.base).toLocaleString("zh-TW");
   let html="", div=false; const post=r=>r.i>ANCHOR&&!r.cl;
-  const st=new Map(); ["ar","ap"].forEach(sd=>arapItems(g,sd).items.forEach(o=>st.set(o.t.i,o)));
+  const st=new Map(), rs=new Map(); ["ar","ap"].forEach(sd=>{ const A=arapItems(g,sd); A.items.forEach(o=>st.set(o.t.i,o)); A.reps.forEach(o=>rs.set(o.t.i,o)); });
   const woBy=new Map(); (D.wo||[]).forEach(w=>{ if(!woBy.has(w.rep)) woBy.set(w.rep,[]); woBy.get(w.rep).push(w); });
   for(const t of shown){
     html+=recHtml(t);
-    const o=st.get(t.i); if(o&&o.paid>0.5) html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}${o.fifo>0.5?"（舊帳依時間先後推算）":""}</div>`;
+    const o=st.get(t.i); if(o&&o.paid>0.5) html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}</div>`;
+    const rq=rs.get(t.i); if(rq&&rq.left>0.5) html+=`<div class="fxn apst">還沒對應：${arAmt(rq.left)}${rq.used>0.5?"（已對應 "+arAmt(rq.used)+"）":""}</div>`;
     if(woBy.has(t.i)) html+=`<div class="fxn apst">沖銷：${woBy.get(t.i).map(w=>"#"+w.i+" "+arAmt(w.v)).join("、")}</div>`;
     if(t.cu!=="TWD"){ const r=t.twd!=null?Math.abs(t.twd)/(Math.abs(t.amt)||1):(t.rate||fxRate(t.cu,t.d)||0); html+=`<div class="fxn">≈ ${arAmt(twdOf(t))}　匯率 ${rateStr(r)}${t.twd==null&&!t.rate?"（預設）":""}</div>`; }
   }
