@@ -511,6 +511,7 @@ body.locked .app,body.locked nav{visibility:hidden}
 .tagrow{display:flex;align-items:center;gap:6px}.tagrow span{font-size:18px;color:var(--fg-3)}.tagrow .ein{text-align:left}
 .ein.ds{text-align:left;resize:vertical;min-height:110px;line-height:1.5}
 .eid{font-size:11px;color:var(--fg-3);text-align:center;margin-top:8px}
+.cklnk{appearance:none;border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;font-weight:600;padding:0 2px}.cklinks{margin-top:6px;font-size:13px}.cklinks .s{color:var(--fg-3);font-size:12px}
 .ckrow{display:flex;gap:8px;align-items:center}.ckrow .ein{text-align:left;font-size:13.5px;padding:8px 10px}
 .btn.sm{flex:0 0 auto;padding:8px 12px;font-size:13px}
 .ckdone{font-size:12px;color:var(--pos);font-weight:600;white-space:nowrap}
@@ -873,7 +874,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v21・2026/12/02";
+const APP_VER="v22・2026/12/02";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1258,7 +1259,7 @@ function readXfer(){
   if($("e-rep")&&ed.ck) ed.rep=$("e-rep").value;
 }
 function ckHtml(){ const ck=ed.ck?D.ck.find(c=>c.row===ed.ck):null; if(!ck) return "";
-  return `<div class="ckbox"><div class="ckh">核對清單 #${esc(ck.id)}・${esc(ck.type)}</div><div class="ckdesc">${esc(ck.desc)}</div>
+  return `<div class="ckbox"><div class="ckh">核對清單 #${esc(ck.id)}・${esc(ck.type)}</div><div class="ckdesc">${ckLink(ck.desc)}</div>
     <div class="ckrow"><input id="e-rep" class="ein" type="text" value="${esc(ed.rep!=null?ed.rep:ck.reply)}" placeholder="你的回覆（例：已還、重複、類別改成…）" aria-label="你的回覆">
     ${/✅/.test(ck.st)?'<span class="ckdone">已確認</span>':'<button class="btn ok sm" id="eok">確認這筆</button>'}</div></div>`; }
 function typeRow(cur,dis){
@@ -1712,13 +1713,16 @@ function fpAmt(x){ const n=Number(String($("fp-amt").value).replace(/,/g,""))||0
 function fpCalc(){ const x=ed.subs[ed.sel], a=fpAmt(x), f=Math.abs(Number($("fp-fee").value)||0), d=Math.abs(Number($("fp-dc").value)||0), t=a-f+d;
   const el=$("fp-tot"); el.textContent=money(t,x.cu); el.className=t<0?"n":"p"; }
 
+/* 說明文字裡的 #序號 變成可以點開那筆帳的連結 */
+const ckLink=txt=>esc(txt).replace(/#(\d{1,6})/g,(m,i)=>D.tx.some(y=>String(y.i)===i)?`<button class="lnk cklnk" data-seqgo="${i}">#${i}</button>`:m);
 function openCk(row){
   const ck=D.ck.find(x=>x.row===row); if(!ck) return;
   if(ck.seq&&D.tx.find(y=>String(y.i)===ck.seq)) return openEdit(ck.seq,row);
   ed=null; edit={ck:row}; const ok=/✅/.test(ck.st);
   $("modal").innerHTML=`<div class="sheet" id="sheet"><div class="sheetin" role="dialog" aria-label="核對項目">
     <h3>核對清單 #${esc(ck.id)}・${esc(ck.type)}</h3>
-    <div class="ckbox"><div class="ckh">${esc(ck.d)}　${moneyH(ck.amt,ck.cu)}</div><div class="ckdesc">${esc(ck.desc)}</div></div>
+    <div class="ckbox"><div class="ckh">${esc(ck.d)}　${moneyH(ck.amt,ck.cu)}</div><div class="ckdesc">${ckLink(ck.desc)}</div>
+      ${/#\d/.test(ck.seq||"")?`<div class="cklinks">相關紀錄：${ckLink(ck.seq)}　<span class="s">點序號看那筆帳</span></div>`:""}</div>
     <div class="fld"><label for="e-rep">你的回覆</label><input id="e-rep" type="text" value="${esc(ck.reply)}" placeholder="例：這筆是刷國泰Cube"></div>
     <div class="btns"><button class="btn" id="cancel">取消</button><button class="btn primary" id="crep">只存回覆</button>
       ${ok?"":`<button class="btn ok" id="cok">確認無誤</button>`}</div></div></div>`;
@@ -1931,7 +1935,7 @@ function hay(t){
 }
 function searchHtml(q){
   const toks=q.trim().toLowerCase().split(/\s+/).filter(Boolean); if(!toks.length) return "";
-  const hit=D.tx.filter(t=>{ const h=hay(t); return toks.every(k=>h.includes(k)); })
+  const hit=D.tx.filter(t=>{ const h=hay(t); return toks.every(k=>/^#\d+$/.test(k)?("#"+t.i)===k:h.includes(k)); })
     .sort((a,b)=>tkey(b).localeCompare(tkey(a)));
   const tw=hit.filter(t=>t.cu==="TWD"), out=tw.reduce((s,t)=>{const v=tot(t);return s+(v<0?-v:0)},0), inc=tw.reduce((s,t)=>{const v=tot(t);return s+(v>0?v:0)},0);
   const pm=D.pend.filter(p=>toks.every(k=>(p.no+" "+p.item+" "+p.desc+" "+p.st).toLowerCase().includes(k)));
@@ -2946,6 +2950,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#adj-go")){ adjSave(); return; }
   if(e.target.closest("#arpay")){ openArPay(); return; }
   if(e.target.closest("#ap-go")){ apSave(); return; }
+  { const sg=e.target.closest("[data-seqgo]"); if(sg){ openEdit(sg.dataset.seqgo); return; } }
   if(e.target.closest("#addbtn")){ if(D) openNew(); return; }
   if(e.target.closest("#cancel")||e.target.id==="sheet"){ $("modal").innerHTML=""; edit=null; return; }
   if(e.target.closest("#crep")){ saveCk(false); return; }
