@@ -870,7 +870,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v17・2026/12/02";
+const APP_VER="v18・2026/12/02";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -2786,7 +2786,11 @@ function render(){
       const tot=l.filter(a=>a.cu==="TWD").reduce((s,a)=>s+a.bal,0);
       h+=`<div class="grp"><div class="grph"><span class="g">${g} (${l.length})</span>
         <span class="gt">${tot>=0?"+":""}${money(tot,"TWD")}</span></div>`
-        +l.map(a=>{ const S=acctState(a); return `<button class="acct" data-acct="${esc(a.n)}">
+        +l.map(a=>{ if(a.n==="應收應付款項"){ const n=allTx().filter(isAR).length; return `<button class="acct arap" id="arap"><span class="ai ${aiCls(a)}">往來</span>
+          <span><span class="an">應收應付款項</span>
+            <span class="al">${n.toLocaleString("zh-TW")} 筆紀錄・依對象分類</span></span>
+          <span class="av" style="color:${a.bal<0?"var(--neg)":a.bal>0?"var(--pos)":"var(--fg-3)"}">${money(a.bal,a.cu)}</span></button>`; }
+          const S=acctState(a); return `<button class="acct" data-acct="${esc(a.n)}">
           <span class="ai ${aiCls(a)}">${esc(a.n.slice(0,2))}${S.ok?`<i class="aok" title="${S.card?"最近一期已全部對帳":"已核對，之後沒有新帳"}" aria-label="已核對">✓</i>`:""}</span>
           <span><span class="an">${esc(a.n)}</span>
             ${a.lim!=null?`<span class="al">可用額度 ${money(a.lim+a.bal,a.cu)}</span>`
@@ -2794,12 +2798,6 @@ function render(){
           <span class="av" style="color:${a.bal<0?"var(--neg)":a.bal>0?"var(--pos)":"var(--fg-3)"}">${money(a.bal,a.cu)}</span>
         </button>`; }).join("")+`</div>`;
     }
-    const n=allTx().filter(t=>t.k==="應收款項"||t.k==="應付款項").length;
-    h+=`<div class="grp"><div class="grph"><span class="g">往來款項</span>
-      <span class="gt">${money(D.meta.arap.bal,"TWD")}</span></div>
-      <button class="acct arap" id="arap"><span class="ai">往來</span>
-        <span><span class="an">應收應付款項</span><span class="al">追蹤你的借還款歷史　${n.toLocaleString("zh-TW")} 筆</span></span>
-        <span class="av" style="color:${D.meta.arap.bal<0?"var(--neg)":"var(--pos)"}">${money(D.meta.arap.bal,"TWD")}</span></button></div>`;
     h+=`<div class="note">餘額來自試算表「帳戶」分頁（${esc((D.accounts[0]||{}).src||"")}）。在試算表改數字，這裡重新讀取就會更新。</div>`;
     $("view").innerHTML=h;
   }
