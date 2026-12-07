@@ -513,6 +513,33 @@ body.locked .app,body.locked nav{visibility:hidden}
 .tagrow{display:flex;align-items:center;gap:6px}.tagrow span{font-size:18px;color:var(--fg-3)}.tagrow .ein{text-align:left}
 .ein.ds{text-align:left;resize:vertical;min-height:110px;line-height:1.5}
 .eid{font-size:11px;color:var(--fg-3);text-align:center;margin-top:8px}
+.invcard{appearance:none;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin:12px 0 4px;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.invcard .ivi{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:700}
+.invcard .ivm{display:flex;flex-direction:column}.invcard .ivm b{font-size:14.5px}.invcard .ivm span{font-size:12px;color:var(--fg-3);display:flex;gap:8px;flex-wrap:wrap}
+.invcard em{font-style:normal;font-weight:600}.invcard em.miss{color:var(--neg)}.invcard em.mid{color:var(--flag)}.invcard .ivc{color:var(--fg-3);font-size:20px}
+.ivseg{margin:10px 0}.invlist{display:flex;flex-direction:column;gap:2px}
+.invr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-bottom:1px solid var(--line-2);padding:10px 12px;cursor:pointer}
+.invr:first-child{border-radius:12px 12px 0 0}.invr:last-child{border-radius:0 0 12px 12px;border-bottom:0}.invr:only-child{border-radius:12px}
+.invr.miss{box-shadow:inset 3px 0 0 var(--neg)}.invr.mid{box-shadow:inset 3px 0 0 var(--flag)}.invr.skip{opacity:.6}
+.invr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ivd{display:flex;flex-direction:column;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.ivd small{font-size:11px;color:var(--fg-3);font-weight:400}
+.ivn{display:flex;flex-direction:column;min-width:0}.ivn b{font-size:14.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ivn small{font-size:11.5px;color:var(--fg-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iva{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.iva b{font-size:15px;font-variant-numeric:tabular-nums}
+.ivst{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--sunk);color:var(--fg-2);white-space:nowrap}
+.invr.ok .ivst,.ivst.ok{background:color-mix(in srgb,var(--pos) 14%,var(--card));color:var(--pos)}.invr.miss .ivst,.ivst.miss{background:color-mix(in srgb,var(--neg) 12%,var(--card));color:var(--neg)}
+.invr.mid .ivst,.ivst.mid{background:var(--flag-soft);color:var(--flag)}
+.ivl{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end;font-size:12px}
+.ivbr{font-size:12px;color:var(--fg-3);font-weight:400}.ivtot{font-size:24px;font-weight:700;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+.ivitems{background:var(--sunk);border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.6;max-height:30vh;overflow:auto}.ivitems.none{color:var(--fg-3)}
+.ivh{font-size:12.5px;font-weight:700;color:var(--fg-2);margin:12px 2px 5px}
+.ivtx,.ivcand{appearance:none;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:5px;background:var(--card);font:inherit;color:inherit;text-align:left;cursor:pointer;font-size:13px}
+.ivtx span:first-child,.ivcand span:first-child{font-size:11.5px;color:var(--fg-3)}.ivtx b,.ivcand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.ivcand{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card))}.ivcand span:last-child{font-weight:700}
+.ivtx .n{color:var(--neg);font-weight:600}.ivtx .p{color:var(--pos);font-weight:600}
+.ivman{display:flex;gap:8px;margin-top:4px}.ivman .ein{text-align:left;font-size:14px;padding:8px 10px}
+.ivbox{border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-bottom:10px;background:var(--sunk);font-size:13px}
+.ivbox summary{display:flex;justify-content:space-between;cursor:pointer;list-style:none}.ivbox summary::-webkit-details-marker{display:none}
+.ivbx{margin-top:6px;color:var(--fg-2);line-height:1.6}.ivbx>div{padding-left:2px}
 .cklnk{appearance:none;border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;font-weight:600;padding:0 2px}.cklinks{margin-top:6px;font-size:13px}.cklinks .s{color:var(--fg-3);font-size:12px}
 .ckrow{display:flex;gap:8px;align-items:center}.ckrow .ein{text-align:left;font-size:13.5px;padding:8px 10px}
 .btn.sm{flex:0 0 auto;padding:8px 12px;font-size:13px}
@@ -876,7 +903,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v23・2026/12/02";
+const APP_VER="v24・2026/12/08";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1036,9 +1063,9 @@ async function pull(){
   if(!mcp||pulling) return false; pulling=true; setSync("","讀取中…");
   try{
     const pd=await rd("待決事項!A2:E80");           // 先單獨一個呼叫，讓授權提示只跳一次
-    const [tx,ac,ar,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls]=await Promise.all([rd("交易!A2:X"),rd("帳戶!A2:M60"),rd("應收應付!A2:F20"),rd("核對清單!A2:K3000"),rd("類別!A2:G400"),
-      rd("帳戶確認!A2:F3000").catch(()=>[]),rd("信用卡週期例外!A2:F300").catch(()=>[]),rd("匯率!A2:C500").catch(()=>[]),rd("沖銷對應!A2:F5000").catch(()=>[]),rd("標籤!A2:E300").catch(()=>[]),rd("專案!A2:F300").catch(()=>[]),rd("檔案存檔!A1:K300").catch(()=>[])]);
-    RAW={tx,ac,ar,pd,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls,at:Date.now()}; build(RAW); cset("sheet",RAW);
+    const [tx,ac,ar,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls,inv]=await Promise.all([rd("交易!A2:X"),rd("帳戶!A2:M60"),rd("應收應付!A2:F20"),rd("核對清單!A2:K3000"),rd("類別!A2:G400"),
+      rd("帳戶確認!A2:F3000").catch(()=>[]),rd("信用卡週期例外!A2:F300").catch(()=>[]),rd("匯率!A2:C500").catch(()=>[]),rd("沖銷對應!A2:F5000").catch(()=>[]),rd("標籤!A2:E300").catch(()=>[]),rd("專案!A2:F300").catch(()=>[]),rd("檔案存檔!A1:K300").catch(()=>[]),rd("發票!A2:J3000").catch(()=>[])]);
+    RAW={tx,ac,ar,pd,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls,inv,at:Date.now()}; build(RAW); cset("sheet",RAW);
     src="sheet"; lastErr=null; lastPull=Date.now(); boot(); setSync("on","已連試算表");
     return true;
   }catch(e){ lastErr=e; setSync("off",D?"離線快照":"未連線"); render(); return false; }
@@ -1460,7 +1487,7 @@ function renderEd(){
   $("modal").innerHTML=`<div class="sheet ed" id="sheet"><div class="sheetin edin" id="ed" role="dialog" aria-label="編輯紀錄">
     <div class="edh"><button class="rbtn" id="ex" aria-label="關閉">✕</button><h3>${ed.refund?"退款・原 #"+ed.refund:ed.copied?"複製的新記錄":ed.isNew?"新增記錄":"編輯記錄"}</h3>
       <span class="edr"><button class="rbtn cp" id="ecopy" aria-label="複製成新的一筆" title="複製成新的一筆">⧉</button><button class="rbtn ok" id="esave" aria-label="存檔">✓</button></span></div>
-    ${ckHtml()}
+    ${ckHtml()}${invBoxHtml()}
     <div class="chips">${sumAll!==null?`<div class="chip sum"><span class="cic">Σ</span><span class="cl1">合計</span><span class="cl2 ${sumAll>0?"p":sumAll<0?"n":""}">${esc(money(Math.abs(sumAll),x.cu))}</span></div><span class="csep"></span>`:""}
       ${ed.subs.map(chipHtml).join("")}<button class="chip add" id="eadd" aria-label="再加一個子項"><span class="cic">＋</span><span class="cl1">加一項</span></button></div>
     ${x.lock?`<div class="lockn">這一項已勾選對帳，鎖定中。要改的話，先在列表上取消勾選。</div>`:""}
@@ -1554,6 +1581,7 @@ async function saveEd(confirmCk){
       for(const x of olds) if(x.g!==gid){ await call("update_values",{spreadsheetId:SID,range:`交易!X${x.row}`,values:[[gid]]}); const r=RAW.tx[x.row-2]; if(r){ while(r.length<24) r.push(""); r[23]=gid; } }
     }
     if(adds.length){ await call("append_values",{spreadsheetId:SID,range:adds[0].length>22?"交易!A1:X1":"交易!A1:V1",values:adds}); appended=true; changed=true; }
+    if(ed.inv&&adds.length){ const ids=adds.map(r=>"#"+r[0]).join(" "); await call("update_values",{spreadsheetId:SID,range:`發票!G${ed.inv}:I${ed.inv}`,values:[[ids,"已對上","手動"]]}); }
     if(ed.ck){
       const ck=D.ck.find(c=>c.row===ed.ck), rep=ed.rep!=null?ed.rep:ck.reply;
       const st=confirmCk?"✅ 已確認":ck.st, dt=confirmCk?iso(new Date()).replace(/-/g,"/"):ck.date;
@@ -2107,6 +2135,89 @@ function cycleOf(A,ref){
 }
 // ── 信用卡帳期：預設依消費日歸期；W 欄「帳期」有填（結帳日）就以 W 為準（延後入帳用）
 const CYC={};
+/* ── 發票：讀「發票」分頁，跟帳本互相連結（連結只記在發票那邊） ── */
+let invMonth="", invF="todo", invOpen=false, INV=null;
+function invs(){ const rows=(RAW&&RAW.inv)||[]; if(INV&&INV.src===rows) return INV.l;
+  const l=rows.map((r,k)=>{ r=r||[]; const ts=String(r[1]||"");
+    return {row:k+2,no:r[0]||"",ts,d:ts.slice(0,10).replace(/\//g,"-"),tm:ts.slice(11,16),store:r[2]||"",tax:r[3]||"",total:Number(String(r[4]||"").replace(/,/g,""))||0,
+      items:String(r[5]||"").split("｜").filter(Boolean),ids:(String(r[6]||"").match(/\d+/g)||[]).map(Number),st:r[7]||"",how:r[8]||"",note:r[9]||""}; }).filter(x=>x.no);
+  const by=new Map(); l.forEach(v=>v.ids.forEach(i=>by.set(i,v)));
+  INV={src:rows,l,by}; return l; }
+const invOf=i=>{ invs(); return INV.by.get(i)||null; };
+function shortStore(s){ s=String(s||"").replace(/^(新加坡商|日商|香港商|英屬維京群島商)/,""); const m=s.match(/^(.*?)(股份有限公司|有限公司|企業社|工作室)(.*)$/);
+  return m?{n:(m[1]||s)+(m[2]==="工作室"?"工作室":""),b:m[3]}:{n:s,b:""}; }
+/* 品項 → MOZE 同款格式：◎ 名稱 ($單價) ✕ 數量 ＝ $小計 */
+function invItemsText(v){ return v.items.map(x=>{ const m=x.match(/^(.*)×([\d.]+) \$(-?[\d.]+)$/); if(!m) return "◎ "+x;
+  const q=Number(m[2]), sub=Number(m[3]); if(!sub) return null; const u=q?Math.round(sub/q*100)/100:sub;
+  return `◎ ${m[1]} ($${u}) ✕ ${Math.round(q*100)/100} ＝ $${sub}`; }).filter(Boolean).join("\n"); }
+const INVST={"已對上":"ok","待確認":"mid","帳本沒記":"miss","不用記":"skip"};
+function invCard(){ const l=invs(); if(!l.length) return "";
+  const miss=l.filter(v=>v.st==="帳本沒記").length, mid=l.filter(v=>v.st==="待確認").length;
+  return `<button class="invcard" id="invgo"><span class="ivi">發票</span><span class="ivm"><b>發票對帳</b><span>${l.length} 張・${miss?`<em class="miss">帳本沒記 ${miss}</em>`:""}${mid?`<em class="mid">待確認 ${mid}</em>`:""}${!miss&&!mid?"全部處理完了":""}</span></span><span class="ivc">›</span></button>`; }
+function invPage(){ const l=invs(); const months=[...new Set(l.map(v=>v.d.slice(0,7)))].sort();
+  if(!months.length) return `<div class="empty"><b>還沒有發票資料</b>把財政部匯出的 CSV 放進 Receipt 資料夾，Claude 會匯入並對帳。</div>`;
+  if(!invMonth||!months.includes(invMonth)){ const td=months.filter(m=>l.some(v=>v.d.startsWith(m)&&/帳本沒記|待確認/.test(v.st))); invMonth=(td.length?td:months)[(td.length?td:months).length-1]; }
+  const ml=l.filter(v=>v.d.startsWith(invMonth)), ix=months.indexOf(invMonth);
+  const cnt=k=>ml.filter(v=>k==="todo"?/帳本沒記|待確認/.test(v.st):k==="all"?true:v.st===k).length;
+  const segs=[["todo","待處理"],["已對上","已對上"],["不用記","不用記"],["all","全部"]];
+  const shown=ml.filter(v=>invF==="todo"?/帳本沒記|待確認/.test(v.st):invF==="all"?true:v.st===invF).sort((a,b)=>a.ts.localeCompare(b.ts));
+  const row=v=>{ const s=shortStore(v.store), it=v.items.map(x=>x.replace(/×[\d.]+ \$-?[\d.]+$/,"")).filter(x=>!/^(運費|手續費|服務費|塑膠袋)/.test(x)).slice(0,2).join("、");
+    return `<div class="invr ${INVST[v.st]||""}" data-inv="${v.row}" role="button" tabindex="0">
+      <span class="ivd">${esc(v.d.slice(5).replace("-","/"))}<small>${esc(v.tm)}</small></span>
+      <span class="ivn"><b>${esc(s.n)}</b><small>${esc(it||s.b||"（沒有品項明細）")}</small></span>
+      <span class="iva"><b>${nf(v.total)}</b><span class="ivst">${esc(v.st)}</span>
+        ${v.ids.length?`<span class="ivl">${v.ids.map(i=>`<button class="lnk cklnk" data-seqgo="${i}">#${i}</button>`).join("")}</span>`:""}</span></div>`; };
+  return `<div class="mnav"><button class="iconbtn" id="invprev" ${ix<=0?"disabled":""} aria-label="上個月">‹</button><span class="mv">${invMonth.replace("-"," 年 ")} 月・${ml.length} 張</span><button class="iconbtn" id="invnext" ${ix>=months.length-1?"disabled":""} aria-label="下個月">›</button></div>
+    <div class="seg ivseg" role="tablist">${segs.map(([k,lb])=>`<button role="tab" class="${invF===k?"on":""}" data-invf="${k}" aria-selected="${invF===k}">${lb} ${cnt(k)}</button>`).join("")}</div>
+    <div class="invlist">${shown.length?shown.map(row).join(""):`<div class="empty"><b>${invF==="todo"?"這個月都處理完了 ✓":"沒有符合的發票"}</b></div>`}</div>`; }
+/* 候選：同金額、前後 3 天內的支出（單筆或同一組加總），已被別張發票連走的不算 */
+function invCands(v){ invs(); const d0=parse(v.d), out=[], seen=new Set(), grp=new Map();
+  for(const t of D.tx){ const k=t.d+"|"+t.t+"|"+t.a; (grp.get(k)||grp.set(k,[]).get(k)).push(t); }
+  const near=t=>Math.abs((parse(t.d)-d0)/864e5)<=3;
+  const add=(ids,amt,ts)=>{ const key=ids.join(","); if(seen.has(key)||ids.some(i=>INV.by.has(i)&&INV.by.get(i)!==v)) return; seen.add(key); out.push({ids,amt,ts}); };
+  for(const l of grp.values()){ if(!near(l[0])||l[0].cu!=="TWD") continue;
+    const ex=l.filter(t=>t.k==="支出");
+    for(const t of ex){ for(const a of [-t.amt,-(t.amt+(t.dc||0)),-(t.amt+(t.fee||0)+(t.dc||0))]) if(Math.abs(a-v.total)<0.5){ add([t.i],a,[t]); break; } }
+    const ng=l.filter(t=>(t.k==="支出"||t.k==="應收款項")&&t.amt<0); if(ng.length>1){ const a=-ng.reduce((s,t)=>s+t.amt+(t.fee||0)+(t.dc||0),0); if(Math.abs(a-v.total)<0.5) add(ng.map(t=>t.i),a,ng); } }
+  out.sort((a,b)=>Math.abs(parse(a.ts[0].d)-d0)-Math.abs(parse(b.ts[0].d)-d0)); return out.slice(0,6); }
+function openInv(row){ const v=invs().find(x=>x.row===row); if(!v) return; const s=shortStore(v.store);
+  const linked=v.ids.map(i=>D.tx.find(t=>t.i===i)).filter(Boolean), todo=/帳本沒記|待確認/.test(v.st);
+  const cands=todo?invCands(v):[];
+  const tline=t=>`<button class="ivtx" data-seqgo="${t.i}"><span>#${t.i}・${esc(t.d.slice(5).replace("-","/"))} ${esc(t.t)}</span><b>${esc(t.n||t.c2||t.k)}</b><span class="${t.amt<0?"n":"p"}">${esc(money(t.amt,t.cu))}</span></button>`;
+  $("modal").innerHTML=`<div class="sheet" id="sheet"><div class="sheetin" role="dialog" aria-label="發票">
+    <h3>${esc(s.n)} <small class="ivbr">${esc(s.b)}</small></h3>
+    <div class="sh">${esc(v.ts)}・發票 ${esc(v.no)}・<span class="ivst ${INVST[v.st]||""}">${esc(v.st)}</span></div>
+    <div class="ivtot">NT$ ${nf(v.total)}</div>
+    ${v.items.length?`<div class="ivitems">${v.items.map(x=>`<div>${esc(x)}</div>`).join("")}</div>`:`<div class="ivitems none">這張發票沒有品項明細</div>`}
+    ${v.note?`<div class="note">${esc(v.note)}</div>`:""}
+    ${linked.length?`<div class="ivh">對應的帳</div>${linked.map(tline).join("")}`:""}
+    ${todo?`<div class="ivh">選一筆對應${cands.length?"":"（找不到同金額、前後 3 天內的帳）"}</div>
+      ${cands.map(c=>`<button class="ivcand" data-invlink="${c.ids.join(",")}"><span>${c.ts.map(t=>"#"+t.i).join(" ")}・${esc(c.ts[0].d.slice(5).replace("-","/"))} ${esc(c.ts[0].t)}・${esc(c.ts[0].a)}</span><b>${esc(c.ts.map(t=>t.n||t.c2).join("＋"))}</b><span>${nf(c.amt)}</span></button>`).join("")}
+      <div class="ivman"><input id="iv-seq" class="ein" type="text" inputmode="numeric" placeholder="或輸入序號，例：7926 7927"><button class="btn sm" id="iv-seqgo">對應</button></div>`:""}
+    <div class="btns">${todo?`<button class="btn" id="iv-skip">不用記</button><button class="btn primary" id="iv-new">新增這筆帳</button>`
+      :v.st==="已對上"?`<button class="btn" id="iv-unlink">取消對應</button><button class="btn primary" id="cancel">完成</button>`
+      :`<button class="btn" id="iv-undo">改回帳本沒記</button><button class="btn primary" id="cancel">完成</button>`}</div>
+  </div></div>`; ed=null; INVSEL=row; }
+let INVSEL=null;
+async function invSet(row,vals,msg){ if(!canWrite()) return;
+  try{ await call("update_values",{spreadsheetId:SID,range:`發票!G${row}:I${row}`,values:[vals]});
+    const r=RAW.inv[row-2]; while(r.length<9) r.push(""); r[6]=vals[0]; r[7]=vals[1]; r[8]=vals[2]; INV=null; cset("sheet",RAW);
+    $("modal").innerHTML=""; render(); toast(msg); }catch(e){ toast("沒有寫入："+errMsg(e)); } }
+/* 對應後：沒鎖的那筆，保留原本描述、空一行接上發票品項（描述裡已有 ◎ 品項就不重複寫） */
+async function invLink(row,ids){ const v=invs().find(x=>x.row===row); if(!v||!ids.length) return;
+  const ts=ids.map(i=>D.tx.find(t=>t.i===i)); if(ts.some(t=>!t)){ toast("找不到序號 #"+ids.filter((i,k)=>!ts[k]).join("、#")); return; }
+  await invSet(row,[ids.map(i=>"#"+i).join(" "),"已對上","手動"],"已對應 "+ids.map(i=>"#"+i).join(" "));
+  const tg=ts.find(t=>t.k==="支出")||ts[0], txt=invItemsText(v);
+  if(txt&&tg.r!=="ok"&&!/◎/.test(tg.ds||"")){ const nd=(tg.ds?tg.ds+"\n\n":"")+txt;
+    try{ await call("update_values",{spreadsheetId:SID,range:`交易!Q${tg.row}`,values:[[nd]]}); tg.ds=nd; const r=RAW.tx[tg.row-2]; if(r){ while(r.length<17) r.push(""); r[16]=nd; } cset("sheet",RAW); render(); }catch(e){} } }
+function invNew(row){ const v=invs().find(x=>x.row===row); if(!v) return; const st=shortStore(v.store);
+  const s=blankSub({d:v.d,t:v.tm,mc:st.n}); s.k="支出"; s.amt=-v.total; s.ds=invItemsText(v);
+  ed={subs:[s],sel:0,ck:null,isNew:true,panel:false,inv:row}; renderEd(); }
+function invBoxHtml(){ if(!ed||ed.isNew&&!ed.inv) return ""; let v=null;
+  if(ed.inv) v=invs().find(x=>x.row===ed.inv); else for(const x of ed.subs){ if(x.i&&(v=invOf(x.i))) break; }
+  if(!v) return ""; const s=shortStore(v.store);
+  return `<details class="ivbox"><summary><span>🧾 發票・${esc(s.n)}</span><b>NT$ ${nf(v.total)}</b></summary>
+    <div class="ivbx">${esc(v.ts)}・${esc(v.no)}${v.items.length?v.items.map(x=>`<div>${esc(x)}</div>`).join(""):"<div>（沒有品項明細）</div>"}</div></details>`; }
 function filesHtml(){
   const raw=(RAW&&RAW.fls)||[], upd=raw[0]&&raw[0][10]||"", today=D.meta.today;
   const rows=raw.slice(1).filter(r=>r[0]&&r[1]&&r[2]).map(r=>{ const p=String(r[2]).replace(/\//g,"-");
@@ -2795,7 +2906,8 @@ function render(){
         ${ok?`<div class="pdate">${esc(p.date)} 確認</div>`
             :items.length&&left.length?"":`<button class="pok ${armed===p.row?"armed":""}" data-pok="${p.row}">${armed===p.row?"再按一次，寫回試算表":"標記為已確認"}</button>`}
       </div>`};
-    $("view").innerHTML=banner()+weekHtml()+filesHtml()+`
+    if(invOpen){ $("title").textContent="發票對帳"; side.innerHTML=`<button class="iconbtn" id="invback" aria-label="返回">←</button>`; $("view").innerHTML=banner()+invPage(); return; }
+    $("view").innerHTML=banner()+weekHtml()+filesHtml()+invCard()+`
     <div class="sec"><span class="t">待你決定</span><span class="s"><span>${open.length} 項待決</span><span class="sep">│</span><span>${done.length} 項已確認</span></span></div>
     ${D.pend.length?open.map(pcard).join("")+done.map(pcard).join("")
       :'<div class="empty"><b>讀不到待決事項</b>連上試算表後會顯示「待決事項」分頁的內容。</div>'}
@@ -2959,7 +3071,17 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#adj-go")){ adjSave(); return; }
   if(e.target.closest("#arpay")){ openArPay(); return; }
   if(e.target.closest("#ap-go")){ apSave(); return; }
+  if(e.target.closest("#invgo")){ invOpen=true; window.scrollTo(0,0); render(); return; }
+  if(e.target.closest("#invback")){ invOpen=false; window.scrollTo(0,0); render(); return; }
+  { const b=e.target.closest("#invprev,#invnext"); if(b&&!b.disabled){ const ms=[...new Set(invs().map(v=>v.d.slice(0,7)))].sort(); invMonth=ms[ms.indexOf(invMonth)+(b.id==="invnext"?1:-1)]||invMonth; render(); return; } }
+  { const f=e.target.closest("[data-invf]"); if(f){ invF=f.dataset.invf; render(); return; } }
+  { const l=e.target.closest("[data-invlink]"); if(l){ invLink(INVSEL,l.dataset.invlink.split(",").map(Number)); return; } }
+  if(e.target.closest("#iv-seqgo")){ const ids=($("iv-seq").value.match(/\d+/g)||[]).map(Number); if(!ids.length){ toast("請輸入序號"); return; } invLink(INVSEL,ids); return; }
+  if(e.target.closest("#iv-skip")){ invSet(INVSEL,["","不用記","手動"],"已標成不用記"); return; }
+  if(e.target.closest("#iv-undo")||e.target.closest("#iv-unlink")){ invSet(INVSEL,["","帳本沒記",""],"已改回帳本沒記"); return; }
+  if(e.target.closest("#iv-new")){ invNew(INVSEL); return; }
   { const sg=e.target.closest("[data-seqgo]"); if(sg){ openEdit(sg.dataset.seqgo); return; } }
+  { const r=e.target.closest("[data-inv]"); if(r){ openInv(Number(r.dataset.inv)); return; } }
   if(e.target.closest("#addbtn")){ if(D) openNew(); return; }
   if(e.target.closest("#cancel")||e.target.id==="sheet"){ $("modal").innerHTML=""; edit=null; return; }
   if(e.target.closest("#crep")){ saveCk(false); return; }
