@@ -20,7 +20,7 @@
 :root{
   --bg:#f6f4ef; --card:#fffdfa; --sunk:#edeae3; --line:#ddd8cd; --line-2:#e8e4db;
   --fg:#1c2230; --fg-2:#4a5264; --fg-3:#7b8294;
-  --pos:#2f6b4f; --neg:#a3303a; --accent:#b8651a; --accent-soft:#f7e2c8;
+  --settled:#55759c; --pos:#2f6b4f; --neg:#a3303a; --accent:#b8651a; --accent-soft:#f7e2c8;
   --flag:#8a6d1f; --flag-soft:#f6ecd0;
   --pj:#b5537f; --ac:#2d7f93; --cl:#7a5bb5; --cl-soft:#efe8f8;
   --k-bk:#3a6390; --k-bk-s:#e0e8f2; --k-fx:#3f7a58; --k-fx-s:#e0ece3; --k-cc:#6f5791; --k-cc-s:#ebe5f2; --k-sv:#8a6d1f; --k-sv-s:#f4ead0;
@@ -30,7 +30,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#13161d; --card:#1b1f28; --sunk:#232834; --line:#333a48; --line-2:#272d39;
   --fg:#e8e9ec; --fg-2:#a8adbb; --fg-3:#757c8c;
-  --pos:#7cc49c; --neg:#e58a92; --accent:#e39a55; --accent-soft:#3d2d1b;
+  --settled:#8fb3dc; --pos:#7cc49c; --neg:#e58a92; --accent:#e39a55; --accent-soft:#3d2d1b;
   --flag:#d8bb6a; --flag-soft:#38301a;
   --pj:#e08bb0; --ac:#6cc3d6; --cl:#b9a3e6; --cl-soft:#2a2438;
   --k-bk:#93b5de; --k-bk-s:#1e2838; --k-fx:#86c7a0; --k-fx-s:#1e3226; --k-cc:#bba6e3; --k-cc-s:#2a2438; --k-sv:#d8bb6a; --k-sv-s:#38301a;
@@ -39,7 +39,7 @@
 :root[data-theme="dark"]{
   --bg:#13161d; --card:#1b1f28; --sunk:#232834; --line:#333a48; --line-2:#272d39;
   --fg:#e8e9ec; --fg-2:#a8adbb; --fg-3:#757c8c;
-  --pos:#7cc49c; --neg:#e58a92; --accent:#e39a55; --accent-soft:#3d2d1b;
+  --settled:#8fb3dc; --pos:#7cc49c; --neg:#e58a92; --accent:#e39a55; --accent-soft:#3d2d1b;
   --flag:#d8bb6a; --flag-soft:#38301a;
   --pj:#e08bb0; --ac:#6cc3d6; --cl:#b9a3e6; --cl-soft:#2a2438;
   --k-bk:#93b5de; --k-bk-s:#1e2838; --k-fx:#86c7a0; --k-fx-s:#1e3226; --k-cc:#bba6e3; --k-cc-s:#2a2438; --k-sv:#d8bb6a; --k-sv-s:#38301a;
@@ -304,7 +304,8 @@ button.sync{appearance:none;font:inherit;font-size:10.5px;cursor:pointer}
 .row3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
 .gapline{font-size:12px;color:var(--neg);background:color-mix(in srgb,var(--neg) 8%,var(--card));border-radius:8px;padding:8px 10px;margin-top:10px}
 .apbar{margin:12px 0 4px;display:flex;justify-content:flex-end;gap:8px}
-.wod summary{cursor:pointer}.ntbox{margin:14px 0}.ntbox summary{cursor:pointer;font-size:13px;color:var(--fg-2);padding:8px 2px}
+.wod summary{cursor:pointer}
+.arset{background:color-mix(in srgb,var(--settled) 16%,var(--card));box-shadow:inset 4px 0 0 var(--settled)}.arset .rec,.arset .rec.ok{background:transparent}.arset .apst{color:var(--settled);font-weight:600}.ntbox{margin:14px 0}.ntbox summary{cursor:pointer;font-size:13px;color:var(--fg-2);padding:8px 2px}
 .aplist{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:46vh;overflow:auto}
 .apit{display:grid;grid-template-columns:1fr auto 92px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
 .apit label{display:flex;gap:8px;align-items:center;min-width:0;cursor:pointer}
@@ -907,7 +908,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v29・2026/12/10";
+const APP_VER="v30・2026/12/10";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -2612,11 +2613,12 @@ function arapDetailHtml(){
   let lastD="";
   for(const t of shown){
     if(t.d!==lastD){ lastD=t.d; html+=`<div class="ardday">${esc(t.d.replace(/-/g,"/"))}　週${DOW[parse(t.d).getDay()]}</div>`; }
-    html+=recHtml(t);
-    const o=st.get(t.i); if(o&&o.paid>0.5){ const ws=(D.wo||[]).filter(w=>w.i===t.i); html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}・由 ${ws.map(w=>"#"+w.rep).join("、")} 還${ws.some(w=>w.auto)?"（自動配對）":""}</div>`; }
-    const rq=rs.get(t.i); if(rq&&rq.left>0.5) html+=`<div class="fxn apst">這筆還款 ${arAmt(rq.left)} 還沒指定是還哪幾筆帳${rq.used>0.5?"（另 "+arAmt(rq.used)+" 已指定）":""}・到「收款／還款」勾選對應</div>`;
+    const o=st.get(t.i), rq=rs.get(t.i), done=(o&&o.left<=0.5)||(rq&&rq.left<=0.5&&rq.used>0.5);
+    html+=(done?'<div class="arset">':'')+recHtml(t); if(o&&o.paid>0.5){ const ws=(D.wo||[]).filter(w=>w.i===t.i); html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}・由 ${ws.map(w=>"#"+w.rep).join("、")} 還${ws.some(w=>w.auto)?"（自動配對）":""}</div>`; }
+    if(rq&&rq.left>0.5) html+=`<div class="fxn apst">這筆還款 ${arAmt(rq.left)} 還沒指定是還哪幾筆帳${rq.used>0.5?"（另 "+arAmt(rq.used)+" 已指定）":""}・到「收款／還款」勾選對應</div>`;
     if(woBy.has(t.i)){ const ws=woBy.get(t.i), txt=ws.map(w=>"#"+w.i+" "+arAmt(w.v)+(w.auto?"（自動配對）":"")).join("、");
       html+=ws.length>3?`<details class="fxn apst wod"><summary>沖銷 ${ws.length} 筆（點開看明細）</summary>${txt}</details>`:`<div class="fxn apst">沖銷：${txt}</div>`; }
+    if(done) html+='</div>';
     if(t.cu!=="TWD"){ const r=t.twd!=null?Math.abs(t.twd)/(Math.abs(t.amt)||1):(t.rate||fxRate(t.cu,t.d)||0); html+=`<div class="fxn">≈ ${arAmt(twdOf(t))}　匯率 ${rateStr(r)}${t.twd==null&&!t.rate?"（預設）":""}</div>`; }
   }
   return `<div class="ardh"><div class="arbig ${arCls(g.net)}"><span class="arl">剩餘款項・${arSide(g.net)}</span><b>${Math.abs(g.net)<0.5?"NT$0":arAmt(g.net)}</b>${arapCuTxt(g)?`<span class="ars">${esc(arapCuTxt(g))}</span>`:""}</div>
