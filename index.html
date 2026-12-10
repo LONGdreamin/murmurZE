@@ -908,7 +908,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v30・2026/12/10";
+const APP_VER="v31・2026/12/10";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1048,7 +1048,8 @@ function build(raw){
   const chk=(raw.chk||[]).filter(r=>r[0]&&r[1]).map((r,ix)=>({row:ix+2,a:r[0],d:String(r[1]).replace(/\//g,"-"),t:r[2]||"23:59",bal:num(r[3]),cu:r[4]||"TWD",note:r[5]||""}));
   const cyc=(raw.cyc||[]).filter(r=>r[0]&&r[1]&&!/範例/.test(r[0])).map(r=>({a:r[0],ym:String(r[1]).replace(/\//g,"-").slice(0,7),close:parseInt(r[2])||null,due:parseInt(r[3])||null,from:r[4]||""}));
   FXR=(raw.fxr||[]).filter(r=>r[1]&&r[2]&&num(r[2])>0).map(r=>({d:String(r[0]||"").replace(/\//g,"-"),cu:String(r[1]).trim().toUpperCase(),r:num(r[2])})).sort((a,b)=>a.d.localeCompare(b.d));
-  const wo=(raw.wo||[]).map(r=>({rep:Number(r[0]),i:Number(r[1]),v:num(r[2]),ob:r[3]||""})).filter(w=>w.rep&&w.i&&w.v>0);
+  const live=new Set(tx.map(t=>t.i)); // 還款或原項目被刪除 → 這條對應不再算
+  const wo=(raw.wo||[]).map(r=>({rep:Number(r[0]),i:Number(r[1]),v:num(r[2]),ob:r[3]||""})).filter(w=>w.rep&&w.i&&w.v>0&&live.has(w.rep)&&live.has(w.i));
   autoWo(tx,wo);
   let tags=(raw.tgs||[]).filter(r=>r[0]).map((r,k)=>({n:String(r[0]).trim(),g:r[1]||"其他",acc:r[2]||"全部",one:/是/.test(r[3]||""),ord:k}));
   if(!tags.length) tags=["#Line Pay","#Apple Pay"].map(n=>({n,g:"支付",acc:"信用卡",one:true})).concat(["#支付寶","#微信支付"].map(n=>({n,g:"支付",acc:"玉山Unicard,聯邦賴點卡",one:true})),["#玩數位","#樂饗購","#趣旅行","#集精選"].map(n=>({n,g:"Cube 權益",acc:"國泰Cube",one:true})));
