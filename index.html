@@ -317,6 +317,7 @@ button.sync{appearance:none;font:inherit;font-size:10.5px;cursor:pointer}
 .apsec{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin:6px 2px 0}.apsec.ar b{color:var(--neg)}.apsec.ap b{color:var(--pos)}.apsec.rr b,.apsec.rp b{color:var(--fg-2)}.apsec span{color:var(--fg-2);font-size:12.5px}
 .apnet{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:4px 0 8px}.apnet div{display:flex;justify-content:space-between}.apnet .n{color:var(--neg)}.apnet .p{color:var(--pos)}.apnet .nt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:6px;font-size:15px}
 .apseg{display:flex;gap:6px;margin:6px 0}.apseg button{flex:1;appearance:none;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px;font:inherit;cursor:pointer;color:var(--fg-2)}.apseg button.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);font-weight:600}
+.ardday{font-size:12.5px;font-weight:700;color:var(--fg-2);margin:12px 4px 4px}
 .apst{color:var(--fg-2)}.apst.done{color:var(--pos)}
 .dswrap{position:relative}
 .dswrap textarea{padding-right:34px}
@@ -905,7 +906,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v25・2026/12/10";
+const APP_VER="v26・2026/12/10";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1011,6 +1012,15 @@ function build(raw){
     k:r[4]||"",c1:r[5]||"",c2:r[6]||"",n:r[7]||"",mc:r[8]||"",amt:num(r[9]),fee:num(r[10]),dc:num(r[11]),
     cu:r[12]||"TWD",pj:r[13]||"",tg:r[14]||"",ob:r[15]||"",ds:r[16]||"",r:RS[r[17]]||"",note:r[18]||"",
     man:/app補記/.test(r[18]||""),cl:/^Claude補記/.test(r[18]||""),rate:num(r[19])||0,twd:(r[20]===undefined||r[20]==="")?null:num(r[20]),ro:Number(r[21])||0,g:String(r[23]||"").trim(),cy:String(r[22]||"").replace(/\//g,"-").slice(0,10)})).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d)&&t.r!=="del");
+  /* 餘額調整＝錨點：備註寫了「目標 X」的調整，金額＝目標 − 那個時間點之前的帳上餘額。
+     之後再補記比它早的帳，調整金額會自動吸收差額，調整後的餘額維持不變。 */
+  ADJFIX=[]; { const by={}; for(const t of tx) (by[t.a]||(by[t.a]=[])).push(t);
+    for(const a in by){ const cu=((raw.ac||[]).find(r=>r[1]===a)||[])[2]||"TWD"; let run=0;
+      for(const t of by[a].slice().sort((x,y)=>tkey(x).localeCompare(tkey(y)))){
+        const m=t.k==="餘額調整"&&t.cu===cu&&String(t.note).match(/目標\s*(-?[\d.,]+)/);
+        if(m){ const tg=num(m[1]), na=Math.round((tg-run-(t.fee||0)-(t.dc||0))*100)/100;
+          if(Math.abs(na-t.amt)>0.005){ ADJFIX.push({row:t.row,amt:na,lock:t.r==="ok"}); t.amt=na; } run=tg; }
+        else run+=accAmt(t,cu); } } }
   CAT=(raw.cat||[]).filter(r=>r[1]&&r[2]).map(r=>({tab:r[0],main:r[1],sub:r[2],col:r[3]||"#8a8578",ic:r[4]||"dot",st:r[6]||""}));
   const cnt={}; for(const t of tx) cnt[t.a]=(cnt[t.a]||0)+1;
   const accounts=raw.ac.filter(r=>r[1]&&r[0]!=="說明"&&r[2]).map(r=>({g:r[0]||"其他",n:r[1],cu:r[2]||"TWD",base:num(r[3]),bal:num(r[3]),
@@ -1068,6 +1078,7 @@ async function pull(){
     const [tx,ac,ar,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls,inv]=await Promise.all([rd("交易!A2:X"),rd("帳戶!A2:M60"),rd("應收應付!A2:F20"),rd("核對清單!A2:K3000"),rd("類別!A2:G400"),
       rd("帳戶確認!A2:F3000").catch(()=>[]),rd("信用卡週期例外!A2:F300").catch(()=>[]),rd("匯率!A2:C500").catch(()=>[]),rd("沖銷對應!A2:F5000").catch(()=>[]),rd("標籤!A2:E300").catch(()=>[]),rd("專案!A2:F300").catch(()=>[]),rd("檔案存檔!A1:K300").catch(()=>[]),rd("發票!A2:J3000").catch(()=>[])]);
     RAW={tx,ac,ar,pd,ck,cat,chk,cyc,fxr,wo,tgs,pjs,fls,inv,at:Date.now()}; build(RAW); cset("sheet",RAW);
+    for(const f of ADJFIX.filter(x=>!x.lock)){ call("update_values",{spreadsheetId:SID,range:`交易!J${f.row}`,values:[[f.amt]]}).then(()=>{ const r=RAW.tx[f.row-2]; if(r) r[9]=f.amt; }).catch(()=>{}); }
     src="sheet"; lastErr=null; lastPull=Date.now(); boot(); setSync("on","已連試算表");
     return true;
   }catch(e){ lastErr=e; setSync("off",D?"離線快照":"未連線"); render(); return false; }
@@ -1203,7 +1214,7 @@ const MAIN3=[["支出","neg"],["收入","pos"],["手續費","fee"]];
 const OTHER=["應收款項","應付款項","退款","餘額調整"];
 const NEGK=new Set(["支出","手續費","轉出"]), POSK=new Set(["收入","退款","轉入"]);
 const kcls=k=>k==="收入"||k==="退款"||k==="轉入"?"pos":k==="手續費"?"fee":k==="支出"||k==="轉出"?"neg":(k==="應收款項"||k==="應付款項")?"arap":"oth";
-let ed=null;
+let ed=null, ADJFIX=[];
 /* ── 外幣：匯率與台幣換算 ── */
 let FXR=[];
 function fxRate(cu,d){ if(!cu||cu==="TWD") return 1; const l=FXR.filter(r=>r.cu===cu); if(!l.length) return 0;
@@ -2545,10 +2556,12 @@ function arapDetailHtml(){
   let html="", div=false; const post=r=>r.i>ANCHOR&&!r.cl;
   const st=new Map(), rs=new Map(); ["ar","ap"].forEach(sd=>{ const A=arapItems(g,sd); A.items.forEach(o=>st.set(o.t.i,o)); A.reps.forEach(o=>rs.set(o.t.i,o)); });
   const woBy=new Map(); (D.wo||[]).forEach(w=>{ if(!woBy.has(w.rep)) woBy.set(w.rep,[]); woBy.get(w.rep).push(w); });
+  let lastD="";
   for(const t of shown){
+    if(t.d!==lastD){ lastD=t.d; html+=`<div class="ardday">${esc(t.d.replace(/-/g,"/"))}　週${DOW[parse(t.d).getDay()]}</div>`; }
     html+=recHtml(t);
     const o=st.get(t.i); if(o&&o.paid>0.5) html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}</div>`;
-    const rq=rs.get(t.i); if(rq&&rq.left>0.5) html+=`<div class="fxn apst">還沒對應：${arAmt(rq.left)}${rq.used>0.5?"（已對應 "+arAmt(rq.used)+"）":""}</div>`;
+    const rq=rs.get(t.i); if(rq&&rq.left>0.5) html+=`<div class="fxn apst">這筆還款 ${arAmt(rq.left)} 還沒指定是還哪幾筆帳${rq.used>0.5?"（另 "+arAmt(rq.used)+" 已指定）":""}・到「收款／還款」勾選對應</div>`;
     if(woBy.has(t.i)) html+=`<div class="fxn apst">沖銷：${woBy.get(t.i).map(w=>"#"+w.i+" "+arAmt(w.v)).join("、")}</div>`;
     if(t.cu!=="TWD"){ const r=t.twd!=null?Math.abs(t.twd)/(Math.abs(t.amt)||1):(t.rate||fxRate(t.cu,t.d)||0); html+=`<div class="fxn">≈ ${arAmt(twdOf(t))}　匯率 ${rateStr(r)}${t.twd==null&&!t.rate?"（預設）":""}</div>`; }
   }
@@ -2573,7 +2586,7 @@ function openAdj(){
   const now=new Date(), hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   $("modal").innerHTML=`<div class="sheet" id="sheet"><div class="sheetin" role="dialog" aria-label="調整餘額">
     <h3>調整餘額・${esc(A.n)}</h3>
-    <div class="sh">輸入那個時間點「實際」的餘額。差額 = 實際餘額 − 那個時間點的帳上餘額（之後的帳不算進去）。差額是 0 就表示帳都對上了，不會新增。</div>
+    <div class="sh">輸入那個時間點「實際」的餘額。差額 = 實際餘額 − 那個時間點的帳上餘額。之後再補記比這個時間早的帳，差額會自動吸收，調整後的餘額不會跑掉。差額是 0 就表示帳都對上了，不會新增。</div>
     <div class="eg2"><div class="fld"><label for="adj-d0">日期</label><input id="adj-d0" type="date" value="${iso(now)}"></div>
       <div class="fld"><label for="adj-t0">時間</label><input id="adj-t0" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM（24小時制）" value="${hm}"></div></div>
     <div class="fpr"><span>那時的帳上餘額</span><b id="adj-cur">${esc(money(balAt(A,iso(now),hm),A.cu))}</b></div>
@@ -2599,7 +2612,7 @@ async function adjSave(){
   if(!canWrite()) return;
   const dd=$("adj-d0").value, hm=nt($("adj-t0").value), now=new Date(), stamp=iso(now)+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   const next=await freshSeq();
-  const row=[next,dd,hm,A.n,"餘額調整","餘額調整","餘額調整","餘額調整","",d,"","",A.cu,"","","",$("adj-n").value||"","","app補記 餘額調整 "+stamp];
+  const row=[next,dd,hm,A.n,"餘額調整","餘額調整","餘額調整","餘額調整","",d,"","",A.cu,"","","",$("adj-n").value||"","","app補記 餘額調整 "+stamp+"｜目標 "+Math.round(Number($("adj-v").value.replace(/,/g,""))*100)/100];
   try{ $("adj-go").disabled=true; $("adj-go").textContent="寫入中…";
     await call("append_values",{spreadsheetId:SID,range:"交易!A1:S1",values:[row]});
     $("modal").innerHTML=""; acctMonth=dd.slice(0,7); toast("已新增餘額調整 "+money(d,A.cu)+"，正在重新讀取…");
