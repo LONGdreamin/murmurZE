@@ -907,7 +907,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v27・2026/12/10";
+const APP_VER="v28・2026/12/10";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -1048,6 +1048,7 @@ function build(raw){
   const cyc=(raw.cyc||[]).filter(r=>r[0]&&r[1]&&!/範例/.test(r[0])).map(r=>({a:r[0],ym:String(r[1]).replace(/\//g,"-").slice(0,7),close:parseInt(r[2])||null,due:parseInt(r[3])||null,from:r[4]||""}));
   FXR=(raw.fxr||[]).filter(r=>r[1]&&r[2]&&num(r[2])>0).map(r=>({d:String(r[0]||"").replace(/\//g,"-"),cu:String(r[1]).trim().toUpperCase(),r:num(r[2])})).sort((a,b)=>a.d.localeCompare(b.d));
   const wo=(raw.wo||[]).map(r=>({rep:Number(r[0]),i:Number(r[1]),v:num(r[2]),ob:r[3]||""})).filter(w=>w.rep&&w.i&&w.v>0);
+  autoWo(tx,wo);
   let tags=(raw.tgs||[]).filter(r=>r[0]).map((r,k)=>({n:String(r[0]).trim(),g:r[1]||"其他",acc:r[2]||"全部",one:/是/.test(r[3]||""),ord:k}));
   if(!tags.length) tags=["#Line Pay","#Apple Pay"].map(n=>({n,g:"支付",acc:"信用卡",one:true})).concat(["#支付寶","#微信支付"].map(n=>({n,g:"支付",acc:"玉山Unicard,聯邦賴點卡",one:true})),["#玩數位","#樂饗購","#趣旅行","#集精選"].map(n=>({n,g:"Cube 權益",acc:"國泰Cube",one:true})));
   const {mate,auto}=buildMates(tx);
@@ -2589,6 +2590,18 @@ async function ntSave(){
       await call("update_values",{spreadsheetId:SID,range:`交易!S${t.row}`,values:[[stampNote(t.note,on?"不追蹤":"恢復追蹤",stamp)]]}); }
     $("modal").innerHTML=""; NTS=null; toast("已更新 "+ch.length+" 筆，正在重新讀取…"); const ok=await pull(); toast(ok?"不追蹤已存好":"已寫進試算表，但重新讀取失敗，請按右上角重新讀取");
   }catch(e){ go.disabled=false; go.textContent="存入"; toast("沒有寫入："+errMsg(e)); } }
+/* 自動配對：MOZE 匯出不帶「還款是還哪一筆」。同對象、同幣別台幣、金額完全相同、還款在借出之後 → 自動對應。
+   順序：同一天 → 同名稱 → 其他（都從最早的開始）。手動的「沖銷對應」優先，不寫進試算表，每次載入重算。 */
+function autoWo(tx,wo){
+  const left=new Map(), by=new Map(), r2=v=>Math.round(v*100)/100;
+  for(const t of tx){ if(!(t.k==="應收款項"||t.k==="應付款項")||!t.ob||t.cu!=="TWD"||isNT(t)) continue; left.set(t.i,Math.abs(tot(t)));
+    const k=t.ob+"|"+t.k; if(!by.has(k)) by.set(k,[]); by.get(k).push(t); }
+  for(const w of wo){ if(left.has(w.rep)) left.set(w.rep,r2(left.get(w.rep)-w.v)); if(left.has(w.i)) left.set(w.i,r2(left.get(w.i)-w.v)); }
+  for(const [k,rs] of by){ rs.sort((a,b)=>tkey(a).localeCompare(tkey(b))); const ar=k.endsWith("應收款項");
+    const isRep=t=>ar?tot(t)>0:tot(t)<0, reps=rs.filter(isRep), its=rs.filter(t=>!isRep(t)), full=t=>Math.abs(left.get(t.i)-Math.abs(tot(t)))<0.005;
+    for(const mode of ["day","name","any"]) for(const p of reps){ if(!full(p)) continue;
+      const it=its.find(t=>full(t)&&left.get(t.i)>0.5&&Math.abs(left.get(t.i)-left.get(p.i))<0.005&&tkey(t)<=tkey(p)&&(mode!=="day"||t.d===p.d)&&(mode!=="name"||t.n===p.n));
+      if(it){ wo.push({rep:p.i,i:it.i,v:left.get(p.i),ob:p.ob,auto:mode}); left.set(it.i,0); left.set(p.i,0); } } } }
 function arapDetailHtml(){
   const g=arapGroups().find(x=>x.n===arapOb); if(!g) return '<div class="empty"><b>找不到這個對象</b></div>';
   const recs=g.recs.slice().sort((a,b)=>tkey(b).localeCompare(tkey(a))), shown=recs.slice(0,lim);
@@ -2600,9 +2613,9 @@ function arapDetailHtml(){
   for(const t of shown){
     if(t.d!==lastD){ lastD=t.d; html+=`<div class="ardday">${esc(t.d.replace(/-/g,"/"))}　週${DOW[parse(t.d).getDay()]}</div>`; }
     html+=recHtml(t);
-    const o=st.get(t.i); if(o&&o.paid>0.5) html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}</div>`;
+    const o=st.get(t.i); if(o&&o.paid>0.5){ const ws=(D.wo||[]).filter(w=>w.i===t.i); html+=`<div class="fxn apst ${o.left<=0.5?"done":""}">${o.left<=0.5?"✓ 已結清":"已還 "+arAmt(o.paid)+"・尚餘 "+arAmt(o.left)}・由 ${ws.map(w=>"#"+w.rep).join("、")} 還${ws.some(w=>w.auto)?"（自動配對）":""}</div>`; }
     const rq=rs.get(t.i); if(rq&&rq.left>0.5) html+=`<div class="fxn apst">這筆還款 ${arAmt(rq.left)} 還沒指定是還哪幾筆帳${rq.used>0.5?"（另 "+arAmt(rq.used)+" 已指定）":""}・到「收款／還款」勾選對應</div>`;
-    if(woBy.has(t.i)) html+=`<div class="fxn apst">沖銷：${woBy.get(t.i).map(w=>"#"+w.i+" "+arAmt(w.v)).join("、")}</div>`;
+    if(woBy.has(t.i)) html+=`<div class="fxn apst">沖銷：${woBy.get(t.i).map(w=>"#"+w.i+" "+arAmt(w.v)+(w.auto?"（自動配對）":"")).join("、")}</div>`;
     if(t.cu!=="TWD"){ const r=t.twd!=null?Math.abs(t.twd)/(Math.abs(t.amt)||1):(t.rate||fxRate(t.cu,t.d)||0); html+=`<div class="fxn">≈ ${arAmt(twdOf(t))}　匯率 ${rateStr(r)}${t.twd==null&&!t.rate?"（預設）":""}</div>`; }
   }
   return `<div class="ardh"><div class="arbig ${arCls(g.net)}"><span class="arl">剩餘款項・${arSide(g.net)}</span><b>${Math.abs(g.net)<0.5?"NT$0":arAmt(g.net)}</b>${arapCuTxt(g)?`<span class="ars">${esc(arapCuTxt(g))}</span>`:""}</div>
