@@ -752,6 +752,8 @@ body.locked .app,body.locked nav{visibility:hidden}
 .cycbox .btn{align-self:flex-start;margin-top:4px}
 .mv.cyv{display:flex;flex-direction:column;align-items:center;line-height:1.25}.mv.cyv small{font-size:11px;color:var(--fg-3);font-weight:400}
 .cysum{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.cyhero{display:flex;flex-direction:column;align-items:center;padding:8px 0 10px;border-bottom:1px solid var(--line-2)}.cyl{font-size:12.5px;color:var(--fg-3)}.cyamt{font-size:34px;font-weight:700;line-height:1.15;color:var(--neg);font-variant-numeric:tabular-nums;letter-spacing:-.01em}.cysub{font-size:11.5px;color:var(--fg-3)}
+.cystats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:8px}.cystats>div{display:flex;flex-direction:column;align-items:center;gap:1px}.cystats span{font-size:11.5px;color:var(--fg-3)}.cystats b{font-size:15px;font-variant-numeric:tabular-nums}.cybar{display:block;width:80%;height:5px;border-radius:3px;background:var(--sunk);margin-top:3px;overflow:hidden}.cybar i{display:block;height:100%;background:var(--pos);border-radius:3px}
 .cysum .cyrow{display:flex;justify-content:space-between;gap:8px;color:var(--fg-2)}.cysum .cyrow b{color:var(--fg);font-variant-numeric:tabular-nums}
 .cysum .btn{align-self:flex-start;margin-top:5px}.cysum .cyhint{font-size:11.5px;color:var(--fg-3);margin-top:2px}
 .cymv{font-size:11.5px;color:var(--fg-3);margin:-2px 0 8px 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cymv .lnk{background:none;border:0;padding:0;color:var(--accent,#2f6fdf);font-size:11.5px;text-decoration:underline;cursor:pointer}
@@ -903,7 +905,7 @@ function errMsg(e){
     default: return "讀取試算表失敗";
   }
 }
-const APP_VER="v24・2026/12/08";
+const APP_VER="v25・2026/12/10";
 /* ── 連線：GitHub Pages 版透過 Google Apps Script 後端讀寫試算表 ── */
 const CFGK="mmjz.cfg";
 const getCfg=()=>{ try{ return JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){ return null; } };
@@ -3005,9 +3007,10 @@ function render(){
       const spend=-ch.reduce((s,t)=>s+accAmt(t,A.cu),0), paid=pay.reduce((s,t)=>s+accAmt(t,A.cu),0);
       const ok=L.filter(t=>t.r==="ok").length, un=L.filter(t=>t.r!=="ok"), closed=acctCyc<D.meta.today;
       const allOk=L.length>0&&!un.length;
-      return `${allOk?`<div class="cydone" role="status"><span class="cdi" aria-hidden="true">✓</span><div><b>本期已全部對帳</b><span>${L.length} 筆都核對無誤，已同步到核對頁「檔案上傳」</span></div></div>`:""}<div class="cysum"><div class="cyrow"><span>本期帳款（消費−退款）</span><b>${esc(money(spend,A.cu))}</b></div>
-        <div class="cyrow"><span>本期繳款（上期帳單）</span><b>${esc(money(paid,A.cu))}</b></div>
-        <div class="cyrow"><span>已對帳</span><b>${ok} / ${L.length} 筆</b></div>
+      return `${allOk?`<div class="cydone" role="status"><span class="cdi" aria-hidden="true">✓</span><div><b>本期已全部對帳</b><span>${L.length} 筆都核對無誤，已同步到核對頁「檔案上傳」</span></div></div>`:""}<div class="cysum"><div class="cyhero"><span class="cyl">本期帳款</span><b class="cyamt">${esc(money(spend,A.cu))}</b>
+          <span class="cysub">消費 − 退款・繳款日 ${esc(cyc.dueDate.slice(5).replace("-","/"))}</span></div>
+        <div class="cystats"><div><span>上期繳款</span><b>${esc(money(paid,A.cu))}</b></div>
+          <div><span>已對帳</span><b>${ok} / ${L.length} 筆</b><i class="cybar"><i style="width:${L.length?Math.round(ok/L.length*100):0}%"></i></i></div></div>
         ${closed&&un.length?`<button class="btn sm ok ${armed==="cyall"?"armed":""}" data-cyall="${un.map(x=>x.i).join(",")}">${armed==="cyall"?`再按一次：${un.length} 筆全部打勾`:`一鍵對帳（${un.length} 筆未勾）`}</button>`:""}
         ${closed&&un.length?`<button class="btn sm" data-cynext="${un.map(x=>x.i).join(",")}">把未對帳的 ${un.length} 筆移到下一期</button>`:""}
         <div class="cyhint">${allOk?"":closed?"對著帳單打勾；沒出現在這期帳單的（銀行延後入帳），按上面的按鈕移到下一期。":"本期還沒結帳，結帳日後再對帳單。"}</div></div>`; })();
